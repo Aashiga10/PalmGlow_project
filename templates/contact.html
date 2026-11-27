@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Contact</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap-5.3.8-dist/css/bootstrap.min.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap-5.3.8-dist/css/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='aashiga.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='responsive.css') }}">
     <link href='https://fonts.googleapis.com/css?family=Great+Vibes' rel='stylesheet'>
@@ -30,8 +29,6 @@
                     data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                    <span class="navbar-toggler-icon"></span>
-                </button>
 
                 <div class="collapse navbar-collapse" id="navbarSupportedContent">
                     <ul class="navbar-nav ms-auto">
@@ -49,13 +46,19 @@
                         </li>
 
                         <li class="nav-item">
+                            <a class="nav-link nav-btn" href="{{ url_for('customized') }}">
+                                <i class="fa-solid fa-paint-brush"></i> Customized
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
                             <a class="nav-link nav-btn" href="{{ url_for('about') }}">
                                 <i class="fa-solid fa-circle-info"></i> About
                             </a>
                         </li>
 
                         <li class="nav-item">
-                            <a class="nav-link nav-btn" href="{{ url_for('contact') }}">
+                            <a class="nav-link nav-btn active" href="{{ url_for('contact') }}">
                                 <i class="fa-solid fa-user"></i> Contact
                             </a>
                         </li>
@@ -67,15 +70,17 @@
         </div>
     </div>
 </header>
-    <br><br>
-     <!-- End Header -->
-<div class="container my-3 my-md-5 px-3">
 
-  <!-- Heading -->
-  <h2 class="contact-heading text-center" style="color: maroon; font-weight: bold;">Contact Us</h2>
-  <p class="text-center text-muted small mb-4">Have questions or want a custom bridal quote? Reach out to us anytime!</p>
+<div class="page-title-banner">
+    <div class="container">
+        <h1 class="page-title">Contact Us</h1>
+        <p class="page-subtitle text-muted">Have questions or want a custom bridal quote? Reach out to us anytime!</p>
+    </div>
+</div>
 
-  <div class="row g-4 mt-2">
+<div class="container mb-5 px-3">
+
+  <div class="row g-4">
 
     <!-- Contact Info -->
     <div class="col-12 col-md-5 contact-info">

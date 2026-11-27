@@ -30,8 +30,6 @@
                     data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                    <span class="navbar-toggler-icon"></span>
-                </button>
 
                 <div class="collapse navbar-collapse" id="navbarSupportedContent">
                     <ul class="navbar-nav ms-auto">
@@ -43,7 +41,7 @@
                         </li>
 
                         <li class="nav-item">
-                            <a class="nav-link nav-btn" href="{{ url_for('design') }}">
+                            <a class="nav-link nav-btn active" href="{{ url_for('design') }}">
                                 <i class="fa-solid fa-bezier-curve"></i> Designs
                             </a>
                         </li>
@@ -51,6 +49,12 @@
                         <li class="nav-item">
                             <a class="nav-link nav-btn" href="{{ url_for('customized') }}">
                                 <i class="fa-solid fa-paint-brush"></i> Customized
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link nav-btn" href="{{ url_for('about') }}">
+                                <i class="fa-solid fa-circle-info"></i> About
                             </a>
                         </li>
 
@@ -68,16 +72,14 @@
     </div>
 </header>
 
-   <!-- <div class="container text-center my-4">
-  <div class="btn-group flex-wrap">
-    <button class="btn btn-warning m-1">Bridal</button>
-    <button class="btn btn-warning m-1">Arabic</button>
-    <button class="btn btn-warning m-1">Traditional</button>
-    <button class="btn btn-warning m-1">Indo-Arabic</button>
-    <button class="btn btn-dark m-1">All</button>
+<div class="page-title-banner">
+  <div class="container">
+    <h1 class="page-title">Explore Designs</h1>
+    <p class="page-subtitle text-muted">Browse our curated bridal, arabic, and traditional mehndi collections.</p>
   </div>
-</div> -->
-<div class="container text-center my-4">
+</div>
+
+<div class="container text-center mb-4">
   <div class="btn-group flex-wrap">
 
     <button class="btn btn-warning m-1 filter-btn" data-filter="all" onclick="filterDesign('all')">

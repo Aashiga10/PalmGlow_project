@@ -31,14 +31,12 @@
                     data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                    <span class="navbar-toggler-icon"></span>
-                </button>
 
                 <div class="collapse navbar-collapse" id="navbarSupportedContent">
                     <ul class="navbar-nav ms-auto">
 
                         <li class="nav-item">
-                            <a class="nav-link nav-btn" href="{{ url_for('home') }}">
+                            <a class="nav-link nav-btn active" href="{{ url_for('home') }}">
                                 <i class="fa-solid fa-house"></i> Home
                             </a>
                         </li>
@@ -46,6 +44,12 @@
                         <li class="nav-item">
                             <a class="nav-link nav-btn" href="{{ url_for('design') }}">
                                 <i class="fa-solid fa-bezier-curve"></i> Designs
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link nav-btn" href="{{ url_for('customized') }}">
+                                <i class="fa-solid fa-paint-brush"></i> Customized
                             </a>
                         </li>
 
@@ -265,7 +269,12 @@
 
 
     <!-- Card container -->
-    <h2 class="title" style="  font-weight: bolder;">Our Mehndi Services</h2><br><br>
+    <div class="heading mt-4">
+        <div class="container">
+            <h1 class="page-title">Our Mehndi Products & Services</h1>
+            <p class="page-subtitle text-muted">100% organic henna and premium herbal essential oils for deep, rich stains.</p>
+        </div>
+    </div>
     <div class="card-container">
         <div class="card">
             <img src="{{ url_for('static', filename='Images/hennapowder.png.png') }}" alt="">

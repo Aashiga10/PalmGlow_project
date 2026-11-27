@@ -29,8 +29,6 @@
                     data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                    <span class="navbar-toggler-icon"></span>
-                </button>
 
                 <div class="collapse navbar-collapse" id="navbarSupportedContent">
                     <ul class="navbar-nav ms-auto">
@@ -44,6 +42,12 @@
                         <li class="nav-item">
                             <a class="nav-link nav-btn" href="{{ url_for('design') }}">
                                 <i class="fa-solid fa-bezier-curve"></i> Designs
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link nav-btn" href="{{ url_for('customized') }}">
+                                <i class="fa-solid fa-paint-brush"></i> Customized
                             </a>
                         </li>
 
@@ -66,13 +70,16 @@
         </div>
     </div>
 </header>
-    <br><br>
-     <!-- End Header -->
 
-<div class="container my-5">
-  <h2 class="privacy-heading">Privacy Policy</h2>
+<div class="page-title-banner">
+    <div class="container">
+        <h1 class="page-title">Privacy Policy</h1>
+        <p class="page-subtitle text-muted">How we respect and safeguard your personal information.</p>
+    </div>
+</div>
 
-  <p class="text-muted mt-3">
+<div class="container mb-5 px-3">
+  <p class="text-muted mt-2">
     At Palm Glow, we value your privacy and are committed to protecting
     your personal information.
   </p>

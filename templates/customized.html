@@ -31,8 +31,6 @@
                         data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
                         <span class="navbar-toggler-icon"></span>
                     </button>
-                        <span class="navbar-toggler-icon"></span>
-                    </button>
 
                     <div class="collapse navbar-collapse" id="navbarSupportedContent">
                         <ul class="navbar-nav ms-auto">
@@ -46,6 +44,12 @@
                             <li class="nav-item">
                                 <a class="nav-link nav-btn" href="{{ url_for('design') }}">
                                     <i class="fa-solid fa-bezier-curve"></i> Designs
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link nav-btn active" href="{{ url_for('customized') }}">
+                                    <i class="fa-solid fa-paint-brush"></i> Customized
                                 </a>
                             </li>
 
@@ -68,71 +72,17 @@
             </div>
         </div>
     </header>
-    <br><br>
-    <!-- End Header -->
 
-<!-- Customized Section -->
-<!-- <div class="container my-5">
-
-    <h1 class="text-center mb-4" style="color: maroon;">
-        <i class="fa-brands fa-pagelines"></i> Customize Your Mehendi
-    </h1>
-
-    <div class="card shadow p-4">
-
-        <!-- Design Type --
-        <div class="mb-3">
-            <label class="form-label fw-bold">Choose Design Type:</label>
-            <select class="form-select" id="design" onchange="calculatePrice()">
-                <option value="0">Select</option>
-                <option value="5000">Bridal</option>
-                <option value="2000">Arabic</option>
-                <option value="1500">Traditional</option>
-                <option value="2500">Indo-Arabic</option>
-            </select>
+    <div class="page-title-banner">
+        <div class="container">
+            <h1 class="page-title">Customize Your Mehndi</h1>
+            <p class="page-subtitle text-muted">Select your design, coverage, and extras for an instant price estimate.</p>
         </div>
-
-        <!-- Hand Coverage --
-        <div class="mb-3">
-            <label class="form-label fw-bold">Hand Coverage:</label>
-            <select class="form-select" id="length" onchange="calculatePrice()">
-                <option value="0">Select</option>
-                <option value="1000">Full Hand</option>
-                <option value="500">Half Hand</option>
-                <option value="300">Palm Only</option>
-            </select>
-        </div>
-
-        <!-- Add-ons --
-        <div class="form-check mb-3">
-            <input class="form-check-input" type="checkbox" id="glitter" value="300" onchange="calculatePrice()">
-            <label class="form-check-label fw-bold">
-                Add Extra Glitter (₹300)
-            </label>
-        </div>
-
-        <!-- Price --
-        <h4 class="text-center mb-4">
-            Total Price: ₹ <span id="total">0</span>
-        </h4>
-
-        <!-- Button --
-        <div class="text-center">
-            <button class="btn btn-dark px-4 py-2" onclick="location.href='customized.html'">
-                Book Now
-            </button>
-        </div>
-
     </div>
-</div> -->
+
 <form action="/customized" method="POST">
 
-<div class="container my-3 my-md-5 px-3">
-
-    <h1 class="text-center mb-2" style="color: maroon; font-weight: bold;">
-        <i class="fa-brands fa-pagelines"></i> Customize Your Mehendi
-    </h1>
-    <p class="text-center text-muted small mb-4">Select your design, coverage, and extras for an instant price estimate</p>
+<div class="container mb-5 px-3">
 
     <div class="row justify-content-center">
         <div class="col-12 col-md-8 col-lg-6">

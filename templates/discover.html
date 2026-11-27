@@ -32,8 +32,6 @@
                     data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                    <span class="navbar-toggler-icon"></span>
-                </button>
 
                 <div class="collapse navbar-collapse" id="navbarSupportedContent">
                     <ul class="navbar-nav ms-auto">
@@ -47,6 +45,12 @@
                         <li class="nav-item">
                             <a class="nav-link nav-btn" href="{{ url_for('design') }}">
                                 <i class="fa-solid fa-bezier-curve"></i> Designs
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link nav-btn" href="{{ url_for('customized') }}">
+                                <i class="fa-solid fa-paint-brush"></i> Customized
                             </a>
                         </li>
 
@@ -69,13 +73,12 @@
         </div>
     </div>
 </header>
-  <br><br>
-  <!-- End Header -->
 
   <!-- Latest  -->
   <div class="heading">
-    <div class="container ">
+    <div class="container">
       <h1>Latest Designs</h1>
+      <p class="page-subtitle text-muted">Fresh, modern mehndi styles curated for celebrations.</p>
       <div class="latest-img">
         <div class="latest">
           <img src="{{ url_for('static', filename='Images/latest 1.png') }}" alt="">
@@ -101,7 +104,8 @@
       </div>
 
       <!-- Popular -->
-       <h1>Popular Designs</h1>
+      <h1 class="mt-5">Popular Designs</h1>
+      <p class="page-subtitle text-muted">Client-favorite motifs loved for their elegance and detail.</p>
       <div class="latest-img">
         <div class="latest">
           <img src="{{ url_for('static', filename='Images/popular1.png') }}" alt="">
@@ -126,7 +130,8 @@
       </div>
 
       <!-- Trending -->
-       <h1>Trending Designs</h1>
+      <h1 class="mt-5">Trending Designs</h1>
+      <p class="page-subtitle text-muted">Contemporary fusion and minimal pattern concepts.</p>
       <div class="latest-img">
         <div class="latest">
           <img src="{{ url_for('static', filename='Images/latest 1.png') }}" alt="">

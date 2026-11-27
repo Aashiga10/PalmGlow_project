@@ -29,8 +29,6 @@
                     data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                    <span class="navbar-toggler-icon"></span>
-                </button>
 
                 <div class="collapse navbar-collapse" id="navbarSupportedContent">
                     <ul class="navbar-nav ms-auto">
@@ -44,6 +42,12 @@
                         <li class="nav-item">
                             <a class="nav-link nav-btn" href="{{ url_for('design') }}">
                                 <i class="fa-solid fa-bezier-curve"></i> Designs
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link nav-btn" href="{{ url_for('customized') }}">
+                                <i class="fa-solid fa-paint-brush"></i> Customized
                             </a>
                         </li>
 
@@ -66,14 +70,17 @@
         </div>
     </div>
 </header>
-    <br><br>
-     <!-- End Header -->
 
-<div class="container my-5">
+<div class="page-title-banner">
+    <div class="container">
+        <h1 class="page-title">Terms & Conditions</h1>
+        <p class="page-subtitle text-muted">Please review our booking guidelines and service terms.</p>
+    </div>
+</div>
 
-  <h2 class="terms-heading">Terms & Conditions</h2>
+<div class="container mb-5 px-3">
 
-  <p class="text-muted mt-3">
+  <p class="text-muted mt-2">
     Welcome to Palm Glow. By accessing or using our website and services,
     you agree to comply with and be bound by the following terms and conditions.
   </p>

@@ -296,6 +296,78 @@ textarea:focus {
     }
 }
 
+/* ----------------- GLOBAL STYLING & BACKGROUND (MATCHING DISCOVER) ----------------- */
+body {
+    background-color: #f7f8fc !important; /* soft, modern elegant backdrop matching discover page */
+    color: #212529 !important;
+}
+
+/* ----------------- UNIFIED PAGE HEADINGS (MATCHING DISCOVER PAGE) ----------------- */
+.page-title-banner,
+.heading {
+    padding-top: 26px !important;
+    padding-bottom: 14px !important;
+    margin-bottom: 12px !important;
+}
+
+.page-title-banner h1,
+.heading h1,
+.page-title,
+.contact-heading,
+.terms-heading,
+.privacy-heading {
+    border-left: 4px solid maroon !important;
+    padding-left: 14px !important;
+    font-weight: 700 !important;
+    font-size: 28px !important;
+    color: #1a0208 !important;
+    margin-bottom: 6px !important;
+    line-height: 1.25 !important;
+    text-align: left !important;
+}
+
+.page-title-banner p,
+.heading p,
+.page-subtitle {
+    padding-left: 14px !important;
+    font-size: 14px !important;
+    color: #6c757d !important;
+    margin-bottom: 0 !important;
+    text-align: left !important;
+}
+
+@media (max-width: 576px) {
+    .page-title-banner,
+    .heading {
+        padding-top: 18px !important;
+        padding-bottom: 8px !important;
+        margin-bottom: 8px !important;
+    }
+
+    .page-title-banner h1,
+    .heading h1,
+    .page-title,
+    .contact-heading,
+    .terms-heading,
+    .privacy-heading {
+        font-size: 22px !important;
+        padding-left: 10px !important;
+        border-left: 4px solid maroon !important;
+    }
+
+    .page-title-banner p,
+    .heading p,
+    .page-subtitle {
+        padding-left: 10px !important;
+        font-size: 13px !important;
+    }
+
+    .container {
+        padding-left: 14px !important;
+        padding-right: 14px !important;
+    }
+}
+
 /* ----------------- FLOATING WHATSAPP BUTTON (MOBILE) ----------------- */
 @media (max-width: 576px) {
     .whatsapp-float {

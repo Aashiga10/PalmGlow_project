@@ -47,6 +47,12 @@
                         </li>
 
                         <li class="nav-item">
+                            <a class="nav-link nav-btn" href="{{ url_for('customized') }}">
+                                <i class="fa-solid fa-paint-brush"></i> Customized
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
                             <a class="nav-link nav-btn" href="{{ url_for('about') }}">
                                 <i class="fa-solid fa-circle-info"></i> About
                             </a>
@@ -66,19 +72,21 @@
     </div>
 </header>
 
-<form action="/confirm" method="POST" class="container my-3 my-md-5 px-3">
+<div class="page-title-banner">
+    <div class="container">
+        <h1 class="page-title">Book Your Appointment</h1>
+        <p class="page-subtitle text-muted">Reserve your preferred date and time for bridal, party, or festival mehndi.</p>
+    </div>
+</div>
+
+<form action="/confirm" method="POST" class="container mb-5 px-3">
   <input type="hidden" name="length" value="{{ length or '' }}">
   <input type="hidden" name="glitter" value="{{ glitter or '' }}">
   <input type="hidden" name="total" value="{{ total or '' }}">
 
   <div class="row justify-content-center">
     <div class="col-12 col-md-8 col-lg-6">
-      <div class="booking-card">
-
-        <h2 class="fw-bold text-center mb-3" style="color: maroon;">
-          💳 Book Your Appointment
-        </h2>
-        <p class="text-center text-muted small mb-4">Fill out the details below to secure your mehndi slot</p>
+      <div class="booking-card shadow-sm border bg-white" style="border-color: #ebd9b8 !important;">
 
         {% if total and total != '0' %}
         <div class="alert alert-warning text-center fw-bold mb-4 shadow-sm border-0" style="background-color: #fff3cd; color: #856404;">
