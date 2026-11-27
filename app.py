@@ -1,6 +1,8 @@
 import os
 import sqlite3
 import smtplib
+import urllib.parse
+import urllib.request
 from datetime import datetime
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
@@ -15,6 +17,28 @@ app.secret_key = os.environ.get("SECRET_KEY", "palmglow_production_secret_key_20
 
 ADMIN_PIN = os.environ.get("ADMIN_PIN", "palmglow2026")
 COMPANY_EMAIL = os.environ.get("ALERT_EMAIL", "aashiga10806@gmail.com")
+OWNER_WHATSAPP = os.environ.get("OWNER_WHATSAPP", "919047707580")
+CALLMEBOT_APIKEY = os.environ.get("CALLMEBOT_APIKEY", "")
+
+
+# ------------------ WHATSAPP NOTIFICATION SERVICE ------------------
+def send_whatsapp_alert(message_text):
+    """
+    Sends an automated WhatsApp alert to the business owner via CallMeBot (if API key configured).
+    Fails safely without breaking user requests if credentials aren't set.
+    """
+    if not CALLMEBOT_APIKEY:
+        return False
+    try:
+        encoded = urllib.parse.quote(message_text)
+        url = f"https://api.callmebot.com/whatsapp.php?phone={OWNER_WHATSAPP}&text={encoded}&apikey={CALLMEBOT_APIKEY}"
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            print(f"📲 [WHATSAPP ALERT SENT] to {OWNER_WHATSAPP}")
+            return True
+    except Exception as e:
+        print(f"⚠️ [WHATSAPP ALERT FAILED] {e}")
+        return False
 
 
 # ------------------ EMAIL NOTIFICATION SERVICE ------------------
@@ -232,7 +256,7 @@ def confirm():
     print("   Status   : Saved to database.db successfully!")
     print("=" * 55 + "\n")
 
-    # 3. Trigger Email Alert to Owner
+    # 3. Trigger Email & WhatsApp Alert
     email_html = f"""
     <h2>✨ New Booking Received - Palm Glow</h2>
     <p><strong>Customer:</strong> {name}</p>
@@ -246,17 +270,36 @@ def confirm():
     """
     send_email_alert(f"✨ New Booking from {name} ({date})", email_html)
 
+    # 4. WhatsApp message with complete booking details pre-composed for owner
+    wa_msg = (
+        f"✨ *New Booking Request - Palm Glow* ✨\n\n"
+        f"👤 *Customer:* {name}\n"
+        f"📞 *Phone:* {phone}\n"
+        f"📅 *Date & Time:* {date} at {time}\n"
+        f"🎨 *Design:* {design_val}\n"
+        f"🎉 *Event:* {event_str}\n"
+        f"💰 *Total:* ₹{total if total else 'Standard'}\n"
+        f"📍 *Address:* {address or 'N/A'}\n\n"
+        f"Hello Palm Glow, please confirm my appointment!"
+    )
+    wa_url = f"https://wa.me/{OWNER_WHATSAPP}?text={urllib.parse.quote(wa_msg)}"
+
+    # Optional server-side alert via CallMeBot if configured
+    send_whatsapp_alert(f"✨ New Booking from {name}!\nPhone: {phone}\nDate: {date} at {time}\nDesign: {design_val}\nTotal: ₹{total}")
+
     return render_template('success.html',
                            title="Booking Confirmed",
                            headline=f"Thank You, {name}!",
-                           message="Your appointment request has been successfully registered. Our team will contact you shortly to confirm the appointment.",
+                           message="Your appointment request has been registered. Please send your details to our WhatsApp to instantly confirm your slot!",
+                           wa_url=wa_url,
                            details={
                                'Customer Name': name,
                                'Phone': phone,
                                'Appointment Date': f"{date} at {time}",
                                'Design': design_val,
                                'Event Type': event_str,
-                               'Estimated Total': f"₹{total}" if total else "Standard Pricing"
+                               'Estimated Total': f"₹{total}" if total else "Standard Pricing",
+                               'Address': address
                            })
 
 
@@ -289,7 +332,7 @@ def contact_submit():
     print("   Status : Saved to database.db successfully!")
     print("=" * 55 + "\n")
 
-    # 3. Trigger Email Alert to Owner
+    # 3. Trigger Email & WhatsApp Alert
     email_html = f"""
     <h2>📩 New Contact Message - Palm Glow</h2>
     <p><strong>Name:</strong> {name}</p>
@@ -302,10 +345,23 @@ def contact_submit():
     """
     send_email_alert(f"📩 Contact Message from {name}: {subject}", email_html)
 
+    # WhatsApp message pre-composed for inquiry
+    wa_msg = (
+        f"📩 *New Website Inquiry - Palm Glow* 📩\n\n"
+        f"👤 *From:* {name}\n"
+        f"📧 *Email:* {email}\n"
+        f"📌 *Subject:* {subject}\n"
+        f"💬 *Message:* {message}\n\n"
+        f"Hello Palm Glow, I sent an inquiry through your website."
+    )
+    wa_url = f"https://wa.me/{OWNER_WHATSAPP}?text={urllib.parse.quote(wa_msg)}"
+    send_whatsapp_alert(f"📩 Message from {name} ({subject}): {message}")
+
     return render_template('success.html',
                            title="Message Sent",
                            headline=f"Thank You, {name}!",
-                           message="Your message has been sent and stored. We will reply to your inquiry as soon as possible.",
+                           message="Your message has been sent and stored. Click below to chat with us directly on WhatsApp!",
+                           wa_url=wa_url,
                            details={
                                'Name': name,
                                'Email': email,
