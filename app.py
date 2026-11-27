@@ -439,7 +439,7 @@ def render_admin_login(error=None):
 
                         {"<div class='alert alert-danger py-2 small'>" + error + "</div>" if error else ""}
 
-                        <form method="POST" action="/business">
+                        <form method="POST" action="">
                             <div class="mb-3">
                                 <input type="password" name="pin" class="form-control text-center py-2 fs-5" placeholder="Enter Business PIN" required autofocus>
                                 <small class="text-muted d-block mt-2">Default PIN: <code>palmglow2026</code></small>
