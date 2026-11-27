@@ -1,0 +1,308 @@
+/* =========================================================
+   PALM GLOW - MOBILE FIRST RESPONSIVE STYLESHEET
+   Ensures seamless viewing & booking on all phone screens
+   ========================================================= */
+
+/* Prevent horizontal scrollbars globally */
+html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+/* ----------------- HEADER & NAVBAR (MOBILE) ----------------- */
+@media (max-width: 991px) {
+    .header {
+        padding: 12px 18px !important;
+    }
+
+    .logo a {
+        font-size: 1.7rem !important;
+    }
+
+    /* Style the hamburger button */
+    .navbar-toggler {
+        border: 1.5px solid goldenrod !important;
+        padding: 6px 10px !important;
+        border-radius: 8px !important;
+        background: rgba(0, 0, 0, 0.4) !important;
+    }
+
+    .navbar-toggler:focus {
+        box-shadow: 0 0 10px rgba(218, 165, 32, 0.6) !important;
+        outline: none !important;
+    }
+
+    /* Ensure hamburger lines are bright gold */
+    .navbar-toggler-icon {
+        filter: invert(75%) sepia(80%) saturate(600%) hue-rotate(5deg) brightness(100%) contrast(105%) !important;
+    }
+
+    /* Mobile Menu Drawer */
+    .navbar-collapse {
+        background: linear-gradient(145deg, #180208, #2a040e) !important;
+        border-radius: 14px !important;
+        padding: 18px 15px !important;
+        margin-top: 14px !important;
+        border: 1px solid rgba(218, 165, 32, 0.35) !important;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5) !important;
+    }
+
+    .navbar-nav {
+        width: 100% !important;
+        text-align: center !important;
+    }
+
+    .navbar-nav .nav-item {
+        width: 100% !important;
+        margin: 4px 0 !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+    }
+
+    .navbar-nav .nav-item:last-child {
+        border-bottom: none !important;
+    }
+
+    .navbar-nav .nav-btn {
+        margin: 4px 0 !important;
+        padding: 10px 15px !important;
+        display: block !important;
+        font-size: 1.05rem !important;
+        width: 100% !important;
+        border-radius: 8px !important;
+        transition: background 0.2s ease !important;
+    }
+
+    .navbar-nav .nav-btn:hover {
+        background: rgba(218, 165, 32, 0.15) !important;
+        color: goldenrod !important;
+    }
+}
+
+/* ----------------- MOBILE FORM & BOOKING OPTIMIZATIONS ----------------- */
+/* Prevent iOS auto-zoom by maintaining at least 16px font-size */
+.form-control,
+.form-select,
+textarea {
+    font-size: 16px !important;
+    padding: 11px 14px !important;
+    border-radius: 8px !important;
+}
+
+.form-control:focus,
+.form-select:focus,
+textarea:focus {
+    border-color: maroon !important;
+    box-shadow: 0 0 0 0.2rem rgba(128, 0, 0, 0.15) !important;
+}
+
+/* Touch-friendly Selection Tiles (Checkboxes & Radios) */
+.touch-option {
+    display: flex !important;
+    align-items: center !important;
+    padding: 10px 14px !important;
+    background: #fdfbf7 !important;
+    border: 1px solid #ebd9b8 !important;
+    border-radius: 10px !important;
+    margin-bottom: 9px !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    user-select: none !important;
+}
+
+.touch-option:hover {
+    border-color: maroon !important;
+    background: #fbf2e6 !important;
+}
+
+.touch-option input[type="checkbox"],
+.touch-option input[type="radio"] {
+    width: 20px !important;
+    height: 20px !important;
+    margin-right: 12px !important;
+    margin-top: 0 !important;
+    accent-color: maroon !important;
+    flex-shrink: 0 !important;
+}
+
+.touch-option label {
+    margin-bottom: 0 !important;
+    cursor: pointer !important;
+    font-size: 0.98rem !important;
+    color: #2b1111 !important;
+    font-weight: 500 !important;
+    width: 100% !important;
+}
+
+/* Card container for booking on mobile */
+.booking-card {
+    background: #ffffff !important;
+    border: 1px solid #ebd9b8 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.06) !important;
+    padding: 30px 24px !important;
+}
+
+@media (max-width: 576px) {
+    .booking-card {
+        padding: 22px 16px !important;
+        border-radius: 14px !important;
+    }
+
+    .container.my-5 {
+        margin-top: 1.2rem !important;
+        margin-bottom: 2rem !important;
+        padding-left: 14px !important;
+        padding-right: 14px !important;
+    }
+
+    h1, h2.fw-bold {
+        font-size: 1.65rem !important;
+    }
+}
+
+/* ----------------- HOME HERO & CAROUSEL (MOBILE) ----------------- */
+@media (max-width: 768px) {
+    .hero-section {
+        padding-top: 25px !important;
+        padding-bottom: 30px !important;
+    }
+
+    .carousel img {
+        height: 250px !important;
+        object-fit: cover !important;
+        border-radius: 12px !important;
+    }
+
+    .hero-text {
+        font-size: 18px !important;
+        margin-top: 20px !important;
+        text-align: center !important;
+    }
+
+    /* Full-width call-to-action buttons on mobile */
+    .hero-section .btn {
+        width: 100% !important;
+        margin-bottom: 10px !important;
+        padding: 12px 20px !important;
+        font-size: 1rem !important;
+    }
+
+    .welcome-text {
+        font-size: 17px !important;
+        padding: 10px 15px 30px 15px !important;
+        line-height: 1.6 !important;
+    }
+}
+
+/* ----------------- SERVICES SECTION (MOBILE) ----------------- */
+.card-container {
+    display: flex !important;
+    justify-content: center !important;
+    gap: 25px !important;
+    flex-wrap: wrap !important;
+    padding: 0 15px !important;
+}
+
+@media (max-width: 768px) {
+    .card-container .card {
+        width: 100% !important;
+        max-width: 320px !important;
+        margin: 0 auto 20px auto !important;
+    }
+}
+
+/* ----------------- DESIGNS GALLERY & FILTER (MOBILE) ----------------- */
+@media (max-width: 576px) {
+    /* Filter buttons centered & touch-friendly */
+    .btn-group.flex-wrap {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+        gap: 6px !important;
+    }
+
+    .filter-btn {
+        font-size: 13px !important;
+        padding: 7px 14px !important;
+        margin: 2px !important;
+        border-radius: 20px !important;
+    }
+
+    /* 2 column grid on phones */
+    .design-card img {
+        height: 185px !important;
+        padding: 5px !important;
+    }
+
+    .design-card {
+        border-radius: 12px !important;
+    }
+}
+
+/* ----------------- CUSTOMIZED SECTION (MOBILE) ----------------- */
+@media (max-width: 576px) {
+    .card.shadow.p-4 {
+        padding: 20px 16px !important;
+        border-radius: 14px !important;
+    }
+
+    .custom-box {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 20px 15px !important;
+    }
+}
+
+/* ----------------- FOOTER (MOBILE) ----------------- */
+@media (max-width: 768px) {
+    footer {
+        padding-top: 30px !important;
+        padding-bottom: 20px !important;
+    }
+
+    footer .col-md-3 {
+        text-align: center !important;
+        margin-bottom: 25px !important;
+    }
+
+    footer h4 {
+        font-size: 1.15rem !important;
+        margin-bottom: 12px !important;
+    }
+
+    .footer-flex {
+        flex-direction: column !important;
+        text-align: center !important;
+        padding: 20px 15px !important;
+        gap: 15px !important;
+    }
+
+    .footer-text {
+        margin: 0 !important;
+        padding: 0 !important;
+        font-size: 14px !important;
+        text-align: center !important;
+    }
+
+    .social-icons {
+        margin: 0 !important;
+        display: flex !important;
+        justify-content: center !important;
+    }
+
+    .social-icons a {
+        margin: 0 12px !important;
+        font-size: 24px !important;
+    }
+}
+
+/* ----------------- FLOATING WHATSAPP BUTTON (MOBILE) ----------------- */
+@media (max-width: 576px) {
+    .whatsapp-float {
+        width: 50px !important;
+        height: 50px !important;
+        bottom: 20px !important;
+        right: 18px !important;
+        font-size: 27px !important;
+    }
+}

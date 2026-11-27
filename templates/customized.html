@@ -5,10 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Customized</title>
-    <!-- <link rel="stylesheet" href="bootstrap-5.3.8-dist/css/bootstrap.min.css"> -->
     <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap-5.3.8-dist/css/bootstrap.min.css') }}">
-    <!-- <link rel="stylesheet" href="custom.css"> -->
     <link rel="stylesheet" href="{{ url_for('static', filename='custom.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='responsive.css') }}">
     <link href='https://fonts.googleapis.com/css?family=Great+Vibes' rel='stylesheet'>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
 </head>
@@ -17,20 +16,21 @@
     <!-- Header -->
     <header class="header">
         <div class="container-fluid">
-            <div class="d-flex justify-content-between align-items-center py-3">
+            <div class="d-flex justify-content-between align-items-center py-2 py-md-3">
 
                 <!-- Logo -->
-                <h1 class="logo">
+                <h1 class="logo mb-0">
                     <a href="{{ url_for('home') }}">
-                    <!-- <a href="index.html"> -->
                         <i class="fa-brands fa-sketch"></i> Palm Glow
                     </a>
                 </h1>
 
                 <!-- Navbar -->
-                <nav class="navbar navbar-expand-lg p-0">
+                <nav class="navbar navbar-dark navbar-expand-lg p-0">
                     <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-                        data-bs-target="#navbarSupportedContent">
+                        data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
                         <span class="navbar-toggler-icon"></span>
                     </button>
 
@@ -127,61 +127,66 @@
 </div> -->
 <form action="/customized" method="POST">
 
-<div class="container my-5">
+<div class="container my-3 my-md-5 px-3">
 
-    <h1 class="text-center mb-4" style="color: maroon;">
+    <h1 class="text-center mb-2" style="color: maroon; font-weight: bold;">
         <i class="fa-brands fa-pagelines"></i> Customize Your Mehendi
     </h1>
+    <p class="text-center text-muted small mb-4">Select your design, coverage, and extras for an instant price estimate</p>
 
-    <div class="card shadow p-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card shadow p-4 rounded-4 border bg-white" style="border-color: #ebd9b8 !important;">
 
-        <!-- Design Type -->
-        <div class="mb-3">
-            <label class="form-label fw-bold">Choose Design Type:</label>
-            <select class="form-select" name="design" id="design" onchange="calculatePrice()">
-                <option value="0">Select</option>
-                <option value="5000">Bridal</option>
-                <option value="2000">Arabic</option>
-                <option value="1500">Traditional</option>
-                <option value="2500">Indo-Arabic</option>
-            </select>
+                <!-- Design Type -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold" style="color: maroon;">Choose Design Type:</label>
+                    <select class="form-select" name="design" id="design" onchange="calculatePrice()">
+                        <option value="0">Select Design Style</option>
+                        <option value="5000">Bridal (₹5000)</option>
+                        <option value="2000">Arabic (₹2000)</option>
+                        <option value="1500">Traditional (₹1500)</option>
+                        <option value="2500">Indo-Arabic (₹2500)</option>
+                    </select>
+                </div>
+
+                <!-- Hand Coverage -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold" style="color: maroon;">Hand Coverage:</label>
+                    <select class="form-select" name="length" id="length" onchange="calculatePrice()">
+                        <option value="0">Select Coverage Area</option>
+                        <option value="1000">Full Hand (₹1000)</option>
+                        <option value="500">Half Hand (₹500)</option>
+                        <option value="300">Palm Only (₹300)</option>
+                    </select>
+                </div>
+
+                <!-- Add-ons -->
+                <div class="touch-option mb-4">
+                    <input class="form-check-input" type="checkbox" name="glitter" id="glitter" value="300" onchange="calculatePrice()">
+                    <label class="form-check-label fw-bold" for="glitter">
+                        ✨ Add Extra Glitter (₹300)
+                    </label>
+                </div>
+
+                <!-- Hidden field to send total -->
+                <input type="hidden" name="total" id="totalInput">
+
+                <!-- Price Box -->
+                <div class="text-center p-3 rounded-3 mb-4" style="background: #fdfbf7; border: 1.5px dashed #ebd9b8;">
+                    <span class="text-muted small d-block">Estimated Total</span>
+                    <h3 class="mb-0 fw-bold" style="color: maroon;">
+                        ₹ <span id="total">0</span>
+                    </h3>
+                </div>
+
+                <!-- Button -->
+                <button type="submit" class="btn text-white w-100 py-3 fs-5 fw-bold shadow-sm" style="background-color: maroon; border-radius: 10px;">
+                    Proceed to Booking →
+                </button>
+
+            </div>
         </div>
-
-        <!-- Hand Coverage -->
-        <div class="mb-3">
-            <label class="form-label fw-bold">Hand Coverage:</label>
-            <select class="form-select" name="length" id="length" onchange="calculatePrice()">
-                <option value="0">Select</option>
-                <option value="1000">Full Hand</option>
-                <option value="500">Half Hand</option>
-                <option value="300">Palm Only</option>
-                 <option value="5000">Bridal</option>  <!--added -->
-            </select>
-        </div>
-
-        <!-- Add-ons -->
-        <div class="form-check mb-3">
-            <input class="form-check-input" type="checkbox" name="glitter" id="glitter" value="300" onchange="calculatePrice()">
-            <label class="form-check-label fw-bold">
-                Add Extra Glitter (₹300)
-            </label>
-        </div>
-
-        <!-- Hidden field to send total -->
-        <input type="hidden" name="total" id="totalInput">
-
-        <!-- Price -->
-        <h4 class="text-center mb-4">
-            Total Price: ₹ <span id="total">0</span>
-        </h4>
-
-        <!-- Button -->
-        <div class="text-center">
-            <button type="submit" class="btn btn-dark px-4 py-2">
-                Book Now
-            </button>
-        </div>
-
     </div>
 </div>
 

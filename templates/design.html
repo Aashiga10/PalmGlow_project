@@ -5,10 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Design</title>
-    <!-- <link rel="stylesheet" href="bootstrap-5.3.8-dist/css/bootstrap.min.css"> -->
     <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap-5.3.8-dist/css/bootstrap.min.css') }}">
-    <!-- <link rel="stylesheet" href="aashiga1.css"> -->
-     <link rel="stylesheet" href="{{ url_for('static', filename='aashiga1.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='aashiga1.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='responsive.css') }}">
     <link href='https://fonts.googleapis.com/css?family=Great+Vibes' rel='stylesheet'>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
 </head>
@@ -16,20 +15,21 @@
 <body>
     <header class="header">
     <div class="container-fluid">
-        <div class="d-flex justify-content-between align-items-center py-3">
+        <div class="d-flex justify-content-between align-items-center py-2 py-md-3">
 
             <!-- Logo -->
-            <h1 class="logo">
-            
+            <h1 class="logo mb-0">
               <a href="{{ url_for('home') }}">
                <i class="fa-brands fa-sketch"></i> Palm Glow
             </a>
             </h1>
 
             <!-- Navbar -->
-            <nav class="navbar navbar-expand-lg p-0">
+            <nav class="navbar navbar-dark navbar-expand-lg p-0">
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-                    data-bs-target="#navbarSupportedContent">
+                    data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
                     <span class="navbar-toggler-icon"></span>
                 </button>
 
@@ -108,77 +108,77 @@
   <div class="row g-3">
 
     <!-- Bridal -->
-    <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+    <div class="col-6 col-md-4 col-lg-3">
       <div class="card design-card bridal">
         <!-- <img src="{{ url_for('static', filename='Images/Mehandi.jpg') }}" class="d-block w-100" alt=""> -->
         <img src="{{ url_for('static', filename='Images/bridal1.png.png') }}" class="card-img-top">
       </div>
     </div>
 
-    <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+    <div class="col-6 col-md-4 col-lg-3">
       <div class="card design-card bridal">
         <img src="{{ url_for('static', filename='Images/bridal2.png.png') }}" class="card-img-top">
       </div>
     </div>
 
-    <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+    <div class="col-6 col-md-4 col-lg-3">
       <div class="card design-card bridal">
         <img src="{{ url_for('static', filename='Images/bridal4.png.png') }}" class="card-img-top">
       </div>
     </div>
 
     <!-- Arabic -->
-    <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+    <div class="col-6 col-md-4 col-lg-3">
       <div class="card design-card arabic">
         <img src="{{ url_for('static', filename='Images/arabic1.png.png') }}" class="card-img-top">
       </div>
     </div>
 
-    <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+    <div class="col-6 col-md-4 col-lg-3">
       <div class="card design-card arabic">
         <img src="{{ url_for('static', filename='Images/arabic3.png.png') }}" class="card-img-top">
       </div>
     </div>
 
-    <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+    <div class="col-6 col-md-4 col-lg-3">
       <div class="card design-card arabic">
         <img src="{{ url_for('static', filename='Images/arabic4.png.png') }}" class="card-img-top">
       </div>
     </div>
 
     <!-- Traditional -->
-    <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+    <div class="col-6 col-md-4 col-lg-3">
       <div class="card design-card traditional">
         <img src="{{ url_for('static', filename='Images/traditional1.png.png') }}" class="card-img-top">
       </div>
     </div>
 
-    <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+    <div class="col-6 col-md-4 col-lg-3">
       <div class="card design-card traditional">
         <img src="{{ url_for('static', filename='Images/traditional2.png.png') }}" class="card-img-top">
       </div>
     </div>
 
-    <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+    <div class="col-6 col-md-4 col-lg-3">
       <div class="card design-card traditional">
         <img src="{{ url_for('static', filename='Images/traditional4.png.png') }}" class="card-img-top">
       </div>
     </div>
 
     <!-- Indo-Arabic -->
-    <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+    <div class="col-6 col-md-4 col-lg-3">
       <div class="card design-card indo">
         <img src="{{ url_for('static', filename='Images/indo-arabic.png.png') }}" class="card-img-top">
       </div>
     </div>
 
-    <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+    <div class="col-6 col-md-4 col-lg-3">
       <div class="card design-card indo">
         <img src="{{ url_for('static', filename='Images/popular1.png') }}" class="card-img-top">
       </div>
     </div>
 
-    <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+    <div class="col-6 col-md-4 col-lg-3">
       <div class="card design-card indo">
         <img src="{{ url_for('static', filename='Images/arabic2.png.png') }}" class="card-img-top">
       </div>
@@ -204,13 +204,13 @@
   <div class="row g-3">
 Bridal --
     Card 1 --
-    <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+    <div class="col-6 col-md-4 col-lg-3">
     <div class="card bridal">
         <img src="./Images/bridal1.png.png">
     </div>
     </div>
 
-    <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+    <div class="col-6 col-md-4 col-lg-3">
     <div class="card bridal">
         <img src="./Images/bridal2.png.png">
     </div>    
