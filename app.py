@@ -1,6 +1,7 @@
 import os
 import sqlite3
 import smtplib
+from datetime import datetime
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from flask import Flask, render_template, request, session, redirect, url_for
@@ -102,6 +103,10 @@ def init_db():
         if col not in existing_contact_cols:
             cursor.execute(f"ALTER TABLE contacts ADD COLUMN {col} TEXT")
 
+    # Backfill missing created_at on existing records
+    cursor.execute("UPDATE bookings SET created_at = '11 Nov 2026, 12:00 PM' WHERE created_at IS NULL OR created_at = ''")
+    cursor.execute("UPDATE contacts SET created_at = '11 Nov 2026, 12:00 PM' WHERE created_at IS NULL OR created_at = ''")
+
     conn.commit()
     conn.close()
 
@@ -112,7 +117,8 @@ init_db()
 
 # ------------------ PUBLIC CLIENT ROUTES ------------------
 
-@app.route('/')
+@app.route('/', endpoint='home')
+@app.route('/', endpoint='index')
 def home():
     return render_template('index.html')
 
@@ -200,13 +206,14 @@ def confirm():
         events.append(f"Other: {other_event}")
     event_str = ", ".join(events) if events else "General"
 
-    # 1. Save to SQLite database
+    # 1. Save to SQLite database with exact booking timestamp
+    booked_on = datetime.now().strftime("%d %b %Y, %I:%M %p")
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
     cursor.execute('''
-        INSERT INTO bookings (name, phone, email, address, date, time, event, design, length, glitter, total)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ''', (name, phone, email, address, date, time, event_str, design_val, length, glitter, total))
+        INSERT INTO bookings (name, phone, email, address, date, time, event, design, length, glitter, total, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ''', (name, phone, email, address, date, time, event_str, design_val, length, glitter, total, booked_on))
     conn.commit()
     conn.close()
 
@@ -262,13 +269,14 @@ def contact_submit():
     subject = request.form.get('subject', '').strip()
     message = request.form.get('message', '').strip()
 
-    # 1. Save to SQLite database
+    # 1. Save to SQLite database with exact message timestamp
+    sent_on = datetime.now().strftime("%d %b %Y, %I:%M %p")
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
     cursor.execute('''
-        INSERT INTO contacts (name, email, subject, message)
-        VALUES (?, ?, ?, ?)
-    ''', (name, email, subject, message))
+        INSERT INTO contacts (name, email, subject, message, created_at)
+        VALUES (?, ?, ?, ?, ?)
+    ''', (name, email, subject, message, sent_on))
     conn.commit()
     conn.close()
 
@@ -477,6 +485,10 @@ def render_admin_dashboard(bookings, contacts):
                 <small><a href="{mail_link}" class="text-muted text-decoration-none">{r['email'] or ''}</a></small>
             </td>
             <td>
+                <div class="fw-semibold text-primary"><i class="fa-regular fa-clock me-1"></i>{r['created_at'] or 'Recent'}</div>
+                <small class="text-muted">Form Submitted</small>
+            </td>
+            <td>
                 <div class="fw-semibold">{r['date'] or 'TBD'}</div>
                 <small class="text-muted">{r['time'] or ''}</small>
             </td>
@@ -492,8 +504,8 @@ def render_admin_dashboard(bookings, contacts):
                         <i class="fa-solid fa-phone"></i>
                     </a>
                     <form method="POST" action="/admin/delete_booking/{r['id']}" onsubmit="return confirm('Delete appointment #{r['id']} for {r['name']} permanently?');" class="d-inline">
-                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Booking">
-                            <i class="fa-solid fa-trash-can"></i>
+                        <button type="submit" class="btn btn-sm btn-danger text-white px-2" title="Delete Booking">
+                            <i class="fa-solid fa-trash-can"></i> Delete
                         </button>
                     </form>
                 </div>
@@ -512,8 +524,13 @@ def render_admin_dashboard(bookings, contacts):
                 <span class="badge bg-success fs-6">₹{r['total'] or '0'}</span>
             </div>
 
+            <div class="p-2 mb-2 rounded bg-light border-start border-primary border-3">
+                <small class="text-muted d-block fw-semibold">Customer Booked On (Submission Time):</small>
+                <div class="fw-bold text-primary"><i class="fa-regular fa-clock me-1"></i>{r['created_at'] or 'Recent'}</div>
+            </div>
+
             <div class="small text-muted mb-2">
-                <div><i class="fa-solid fa-calendar me-2 text-warning"></i><strong>Date & Time:</strong> {r['date'] or 'TBD'} at {r['time'] or 'TBD'}</div>
+                <div><i class="fa-solid fa-calendar me-2 text-warning"></i><strong>Appointment Slot:</strong> {r['date'] or 'TBD'} at {r['time'] or 'TBD'}</div>
                 <div><i class="fa-solid fa-paint-brush me-2 text-warning"></i><strong>Design:</strong> <span class="badge bg-warning text-dark">{r['design'] or 'Standard'}</span></div>
                 <div><i class="fa-solid fa-tag me-2 text-warning"></i><strong>Event:</strong> {r['event'] or 'General'}</div>
                 <div><i class="fa-solid fa-location-dot me-2 text-warning"></i><strong>Address:</strong> {r['address'] or 'N/A'}</div>
@@ -529,8 +546,8 @@ def render_admin_dashboard(bookings, contacts):
                     <i class="fa-solid fa-phone me-1"></i> Call
                 </a>
                 <form method="POST" action="/admin/delete_booking/{r['id']}" onsubmit="return confirm('Delete appointment #{r['id']} for {r['name']} permanently?');" class="d-inline">
-                    <button type="submit" class="btn btn-outline-danger btn-sm px-3" title="Delete Booking">
-                        <i class="fa-solid fa-trash-can"></i> Delete
+                    <button type="submit" class="btn btn-danger text-white btn-sm px-3 fw-semibold" title="Delete Booking">
+                        <i class="fa-solid fa-trash-can me-1"></i> Delete
                     </button>
                 </form>
             </div>
@@ -558,8 +575,8 @@ def render_admin_dashboard(bookings, contacts):
                         <i class="fa-solid fa-reply"></i> Reply
                     </a>
                     <form method="POST" action="/admin/delete_contact/{c['id']}" onsubmit="return confirm('Delete message #{c['id']} from {c['name']}?');" class="d-inline">
-                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Message">
-                            <i class="fa-solid fa-trash-can"></i>
+                        <button type="submit" class="btn btn-sm btn-danger text-white px-2" title="Delete Message">
+                            <i class="fa-solid fa-trash-can"></i> Delete
                         </button>
                     </form>
                 </div>
@@ -589,8 +606,8 @@ def render_admin_dashboard(bookings, contacts):
                     <i class="fa-solid fa-reply me-1"></i> Reply
                 </a>
                 <form method="POST" action="/admin/delete_contact/{c['id']}" onsubmit="return confirm('Delete message #{c['id']} permanently?');" class="d-inline">
-                    <button type="submit" class="btn btn-outline-danger btn-sm px-3" title="Delete Message">
-                        <i class="fa-solid fa-trash-can"></i> Delete
+                    <button type="submit" class="btn btn-danger text-white btn-sm px-3 fw-semibold" title="Delete Message">
+                        <i class="fa-solid fa-trash-can me-1"></i> Delete
                     </button>
                 </form>
             </div>
@@ -721,7 +738,8 @@ def render_admin_dashboard(bookings, contacts):
                                         <th>ID</th>
                                         <th>Client</th>
                                         <th>Contact Info</th>
-                                        <th>Date & Time</th>
+                                        <th>Booked When?</th>
+                                        <th>Appointment Slot</th>
                                         <th>Design</th>
                                         <th>Event</th>
                                         <th>Price</th>
@@ -729,7 +747,7 @@ def render_admin_dashboard(bookings, contacts):
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {bookings_table_rows if bookings_table_rows else "<tr><td colspan='8' class='text-center py-4 text-muted'>No appointments booked yet.</td></tr>"}
+                                    {bookings_table_rows if bookings_table_rows else "<tr><td colspan='9' class='text-center py-4 text-muted'>No appointments booked yet.</td></tr>"}
                                 </tbody>
                             </table>
                         </div>
