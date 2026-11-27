@@ -253,46 +253,100 @@ textarea:focus {
     }
 }
 
-/* ----------------- FOOTER (MOBILE) ----------------- */
+/* ----------------- COMPACT & ELEGANT MOBILE FOOTER ----------------- */
+footer.bg-maroon {
+    background: linear-gradient(180deg, #24020a 0%, #120106 100%) !important;
+    border-top: 2px solid goldenrod !important;
+    padding: 24px 0 10px 0 !important;
+    color: #e5d5be !important;
+}
+
+footer a {
+    color: #eedcc5 !important;
+    text-decoration: none !important;
+    font-size: 13.5px !important;
+    transition: color 0.2s ease !important;
+}
+
+footer a:hover,
+footer a:focus {
+    color: goldenrod !important;
+    text-decoration: underline !important;
+}
+
+footer p {
+    margin-bottom: 6px !important;
+    font-size: 13.5px !important;
+    line-height: 1.4 !important;
+}
+
+footer h4 {
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.8px !important;
+    color: goldenrod !important;
+    margin-bottom: 10px !important;
+}
+
+.footer-flex {
+    background: #0d0104 !important;
+    border-top: 1px solid rgba(218, 165, 32, 0.25) !important;
+    padding: 12px 18px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+}
+
+.footer-text {
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 12.5px !important;
+    color: #a89a85 !important;
+    text-align: left !important;
+}
+
+.social-icons {
+    margin: 0 !important;
+    display: flex !important;
+    gap: 15px !important;
+    align-items: center !important;
+}
+
+.social-icons a {
+    color: goldenrod !important;
+    font-size: 18px !important;
+    margin: 0 !important;
+    display: inline-flex !important;
+    transition: transform 0.2s ease !important;
+}
+
+.social-icons a:hover {
+    transform: scale(1.15) !important;
+    color: #ffffff !important;
+}
+
 @media (max-width: 768px) {
-    footer {
-        padding-top: 30px !important;
-        padding-bottom: 20px !important;
+    footer .container-fluid,
+    footer .container {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
     }
 
-    footer .col-md-3 {
-        text-align: center !important;
-        margin-bottom: 25px !important;
-    }
-
-    footer h4 {
-        font-size: 1.15rem !important;
-        margin-bottom: 12px !important;
-    }
-
-    .footer-flex {
-        flex-direction: column !important;
-        text-align: center !important;
-        padding: 20px 15px !important;
-        gap: 15px !important;
-    }
-
-    .footer-text {
-        margin: 0 !important;
-        padding: 0 !important;
-        font-size: 14px !important;
-        text-align: center !important;
-    }
-
-    .social-icons {
-        margin: 0 !important;
+    /* Keep footer columns in a compact grid instead of giant stacked blocks */
+    footer .row {
         display: flex !important;
-        justify-content: center !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        text-align: left !important;
     }
 
-    .social-icons a {
-        margin: 0 12px !important;
-        font-size: 24px !important;
+    footer .col-6,
+    footer .col-md-3 {
+        margin-bottom: 15px !important;
     }
 }
 

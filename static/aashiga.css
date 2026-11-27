@@ -430,38 +430,13 @@ container .my-5 h2{
 
 /* 🔽 MEDIA QUERY FOR MOBILE */
 @media (max-width: 576px) {
-
-    /* Stack footer columns */
-    .container-fluid .row {
-        display: flex;
-        flex-direction: column;
-        text-align: center;
-    }
-
-    /* Adjust headings */
-    .container-fluid h4 {
-        font-size: 18px;
-    }
-
-    /* Adjust paragraph text */
-    .container-fluid p {
-        font-size: 14px;
-    }
-
-    /* Footer bottom section */
     .footer-flex {
-        flex-direction: column;
-        text-align: center;
-        padding: 15px;
-    }
-
-    .social-icons {
-        margin-top: 10px;
+        padding: 12px 16px;
     }
 
     .social-icons a {
-        margin: 0 10px;
-        font-size: 20px;
+        margin: 0 6px;
+        font-size: 18px;
     }
 }
 
