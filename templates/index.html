@@ -318,39 +318,41 @@
 
     <!-- Footer -->
     <footer class="bg-maroon text-white">
-    <div class="container-fluid px-5 py-5">
-        <div class="row">
-         <div class="col-md-3">
-                <h4 class="text-warning">Mehandi</h4>
-                <p style="font-size: 900;">Beautiful, natural Mehandi <br>for brides, festivals,<br> and unforgettable
-                    moments.</p>
-            </div>
-            <div class="col-md-3">
-                <h4 class="text-warning">Site Links</h4>
-                <p><a href="{{ url_for('home') }}">Home</a></p>
-                <p><a href="{{ url_for('design') }}">Designs</a></p>
-                <p><a href="{{ url_for('customized') }}">Customized</a></p>
-            </div>
+      <div class="container py-4 px-3">
+        <div class="row g-3">
+          <div class="col-12 col-md-3 mb-2 mb-md-0">
+            <h4 class="text-warning"><i class="fa-brands fa-sketch me-1"></i> Palm Glow</h4>
+            <p class="small text-light mb-0">Beautiful, natural Mehndi for brides, festivals, and unforgettable celebrations.</p>
+          </div>
 
-            <div class="col-md-3">
-                <h4 class="text-warning">Informations & Help</h4>
-                <p><a href="{{ url_for('about') }}">About</a></p>
-                <p><a href="{{ url_for('contact') }}">Contact</a></p>
-                <p><a href="{{ url_for('terms') }}">Terms&Conditions</a></p>
-                <p><a href="{{ url_for('privacy') }}">Privacy Policy</a></p>
-            </div>
+          <div class="col-6 col-md-3">
+            <h4 class="text-warning">Site Links</h4>
+            <p class="mb-1"><a href="{{ url_for('home') }}">Home</a></p>
+            <p class="mb-1"><a href="{{ url_for('design') }}">Designs</a></p>
+            <p class="mb-1"><a href="{{ url_for('customized') }}">Customized</a></p>
+          </div>
 
-            <div class="col-md-3">
-                <h4 class="text-warning">Discover</h4>
-                <p><a href="{{ url_for('discover') }}">Latest</a></p>
-                <p><a href="{{ url_for('discover') }}">Popular</a></p>
-                <p><a href="{{ url_for('discover') }}">Trending</a></p>
+          <div class="col-6 col-md-3">
+            <h4 class="text-warning">Discover</h4>
+            <p class="mb-1"><a href="{{ url_for('discover') }}">Latest</a></p>
+            <p class="mb-1"><a href="{{ url_for('discover') }}">Popular</a></p>
+            <p class="mb-1"><a href="{{ url_for('discover') }}">Trending</a></p>
+          </div>
+
+          <div class="col-12 col-md-3 mt-3 mt-md-0">
+            <h4 class="text-warning">Help & Info</h4>
+            <div class="d-flex flex-wrap gap-3 gap-md-1 flex-md-column">
+              <p class="mb-1"><a href="{{ url_for('about') }}">About</a></p>
+              <p class="mb-1"><a href="{{ url_for('contact') }}">Contact</a></p>
+              <p class="mb-1"><a href="{{ url_for('terms') }}">Terms</a></p>
+              <p class="mb-1"><a href="{{ url_for('privacy') }}">Privacy</a></p>
             </div>
+          </div>
         </div>
-    </div>
-</footer>
-<div class="footer-flex">
-        <h6 class="footer-text">
+      </div>
+    </footer>
+    <div class="footer-flex">
+      <h6 class="footer-text">
         Copyright © 2025 Palm Glow
       </h6>
       <div class="social-icons">
