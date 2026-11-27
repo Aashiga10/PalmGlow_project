@@ -306,8 +306,9 @@ def contact_submit():
                            })
 
 
-# ------------------ SECURE COMPANY ADMIN DASHBOARD ------------------
+# ------------------ SECURE COMPANY BUSINESS ACCOUNT & DASHBOARD ------------------
 
+@app.route('/business', methods=['GET', 'POST'])
 @app.route('/admin', methods=['GET', 'POST'])
 def admin():
     # Handle Login Form
@@ -340,6 +341,54 @@ def admin():
     return render_admin_dashboard(bookings, contacts)
 
 
+@app.route('/admin/delete_booking/<int:booking_id>', methods=['POST'])
+def delete_booking(booking_id):
+    if not session.get('admin_logged_in'):
+        return redirect(url_for('admin'))
+    conn = sqlite3.connect(db_path)
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM bookings WHERE id = ?", (booking_id,))
+    conn.commit()
+    conn.close()
+    return redirect(url_for('admin'))
+
+
+@app.route('/admin/delete_contact/<int:contact_id>', methods=['POST'])
+def delete_contact(contact_id):
+    if not session.get('admin_logged_in'):
+        return redirect(url_for('admin'))
+    conn = sqlite3.connect(db_path)
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM contacts WHERE id = ?", (contact_id,))
+    conn.commit()
+    conn.close()
+    return redirect(url_for('admin'))
+
+
+@app.route('/admin/clear_bookings', methods=['POST'])
+def clear_bookings():
+    if not session.get('admin_logged_in'):
+        return redirect(url_for('admin'))
+    conn = sqlite3.connect(db_path)
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM bookings")
+    conn.commit()
+    conn.close()
+    return redirect(url_for('admin'))
+
+
+@app.route('/admin/clear_contacts', methods=['POST'])
+def clear_contacts():
+    if not session.get('admin_logged_in'):
+        return redirect(url_for('admin'))
+    conn = sqlite3.connect(db_path)
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM contacts")
+    conn.commit()
+    conn.close()
+    return redirect(url_for('admin'))
+
+
 @app.route('/admin/logout')
 def admin_logout():
     session.pop('admin_logged_in', None)
@@ -365,34 +414,34 @@ def render_admin_login(error=None):
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Admin Login - Palm Glow</title>
+        <title>Business Portal Login - Palm Glow</title>
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     </head>
     <body class="bg-light d-flex align-items-center min-vh-100">
-        <div class="container">
+        <div class="container px-3">
             <div class="row justify-content-center">
-                <div class="col-md-5 col-lg-4">
-                    <div class="card shadow-lg border-0 rounded-4 p-4 text-center">
+                <div class="col-12 col-sm-8 col-md-5 col-lg-4">
+                    <div class="card shadow border-0 rounded-4 p-4 text-center bg-white">
                         <div class="mb-3">
-                            <i class="fa-solid fa-lock text-warning" style="font-size: 3rem;"></i>
+                            <i class="fa-solid fa-shield-halved text-warning" style="font-size: 3rem;"></i>
                         </div>
-                        <h3 class="fw-bold mb-1" style="color: maroon;">Palm Glow Portal</h3>
-                        <p class="text-muted small mb-4">Company Administration</p>
+                        <h3 class="fw-bold mb-1" style="color: maroon;">Palm Glow Business Portal</h3>
+                        <p class="text-muted small mb-4">Owner & Management Access</p>
 
                         {"<div class='alert alert-danger py-2 small'>" + error + "</div>" if error else ""}
 
-                        <form method="POST" action="/admin">
+                        <form method="POST" action="/business">
                             <div class="mb-3">
-                                <input type="password" name="pin" class="form-control text-center py-2 fs-5" placeholder="Enter Admin PIN" required autofocus>
-                                <small class="text-muted d-block mt-1">Default PIN: <code>palmglow2026</code></small>
+                                <input type="password" name="pin" class="form-control text-center py-2 fs-5" placeholder="Enter Business PIN" required autofocus>
+                                <small class="text-muted d-block mt-2">Default PIN: <code>palmglow2026</code></small>
                             </div>
-                            <button type="submit" class="btn text-white w-100 py-2 fw-semibold" style="background-color: maroon;">
-                                Unlock Dashboard
+                            <button type="submit" class="btn text-white w-100 py-3 fw-bold shadow-sm" style="background-color: maroon; border-radius: 10px;">
+                                <i class="fa-solid fa-lock-open me-2"></i> Unlock Dashboard
                             </button>
                         </form>
-                        <div class="mt-4">
-                            <a href="/" class="text-decoration-none text-muted small">← Back to Website</a>
+                        <div class="mt-4 pt-3 border-top">
+                            <a href="/" class="text-decoration-none text-muted small">← Return to Website</a>
                         </div>
                     </div>
                 </div>
@@ -404,14 +453,19 @@ def render_admin_login(error=None):
 
 
 def render_admin_dashboard(bookings, contacts):
-    bookings_rows = ""
+    # Desktop Table Rows
+    bookings_table_rows = ""
+    # Mobile Card Elements
+    bookings_mobile_cards = ""
+
     for r in bookings:
         clean_phone = (r['phone'] or '').replace('+', '').replace(' ', '').replace('-', '')
         wa_link = f"https://wa.me/{clean_phone}?text=Hello%20{r['name']},%20this%20is%20Palm%20Glow%20Mehandi%20Arts%20regarding%20your%20booking%20for%20{r['date']}." if clean_phone else "#"
         call_link = f"tel:{clean_phone}" if clean_phone else "#"
         mail_link = f"mailto:{r['email']}" if r['email'] else "#"
 
-        bookings_rows += f"""
+        # Desktop row
+        bookings_table_rows += f"""
         <tr>
             <td><strong>#{r['id']}</strong></td>
             <td>
@@ -428,24 +482,69 @@ def render_admin_dashboard(bookings, contacts):
             </td>
             <td><span class="badge bg-warning text-dark">{r['design'] or 'Standard'}</span></td>
             <td><span class="badge bg-secondary">{r['event'] or 'General'}</span></td>
-            <td class="fw-bold text-success">₹{r['total'] or '0'}</td>
+            <td class="fw-bold text-success fs-6">₹{r['total'] or '0'}</td>
             <td>
-                <div class="btn-group btn-group-sm">
-                    <a href="{wa_link}" target="_blank" class="btn btn-outline-success" title="WhatsApp Customer">
+                <div class="d-flex gap-1 align-items-center">
+                    <a href="{wa_link}" target="_blank" class="btn btn-sm btn-outline-success" title="WhatsApp Customer">
                         <i class="fa-brands fa-whatsapp"></i> Chat
                     </a>
-                    <a href="{call_link}" class="btn btn-outline-primary" title="Call Customer">
+                    <a href="{call_link}" class="btn btn-sm btn-outline-primary" title="Call Customer">
                         <i class="fa-solid fa-phone"></i>
                     </a>
+                    <form method="POST" action="/admin/delete_booking/{r['id']}" onsubmit="return confirm('Delete appointment #{r['id']} for {r['name']} permanently?');" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Booking">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </form>
                 </div>
             </td>
         </tr>
         """
 
-    contacts_rows = ""
+        # Mobile Card
+        bookings_mobile_cards += f"""
+        <div class="card shadow-sm border rounded-3 p-3 mb-3 bg-white">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    <span class="badge bg-dark me-1">#{r['id']}</span>
+                    <strong class="fs-5 text-dark">{r['name'] or 'Anonymous'}</strong>
+                </div>
+                <span class="badge bg-success fs-6">₹{r['total'] or '0'}</span>
+            </div>
+
+            <div class="small text-muted mb-2">
+                <div><i class="fa-solid fa-calendar me-2 text-warning"></i><strong>Date & Time:</strong> {r['date'] or 'TBD'} at {r['time'] or 'TBD'}</div>
+                <div><i class="fa-solid fa-paint-brush me-2 text-warning"></i><strong>Design:</strong> <span class="badge bg-warning text-dark">{r['design'] or 'Standard'}</span></div>
+                <div><i class="fa-solid fa-tag me-2 text-warning"></i><strong>Event:</strong> {r['event'] or 'General'}</div>
+                <div><i class="fa-solid fa-location-dot me-2 text-warning"></i><strong>Address:</strong> {r['address'] or 'N/A'}</div>
+                <div><i class="fa-solid fa-phone me-2 text-warning"></i><strong>Phone:</strong> {r['phone'] or 'N/A'}</div>
+                {f"<div><i class='fa-solid fa-envelope me-2 text-warning'></i><strong>Email:</strong> {r['email']}</div>" if r['email'] else ""}
+            </div>
+
+            <div class="d-flex gap-2 pt-2 border-top">
+                <a href="{wa_link}" target="_blank" class="btn btn-success btn-sm flex-fill fw-semibold">
+                    <i class="fa-brands fa-whatsapp me-1"></i> WhatsApp
+                </a>
+                <a href="{call_link}" class="btn btn-primary btn-sm flex-fill fw-semibold">
+                    <i class="fa-solid fa-phone me-1"></i> Call
+                </a>
+                <form method="POST" action="/admin/delete_booking/{r['id']}" onsubmit="return confirm('Delete appointment #{r['id']} for {r['name']} permanently?');" class="d-inline">
+                    <button type="submit" class="btn btn-outline-danger btn-sm px-3" title="Delete Booking">
+                        <i class="fa-solid fa-trash-can"></i> Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+        """
+
+    contacts_table_rows = ""
+    contacts_mobile_cards = ""
+
     for c in contacts:
         reply_link = f"mailto:{c['email']}?subject=Re: {c['subject'] or 'Inquiry'}" if c['email'] else "#"
-        contacts_rows += f"""
+
+        # Desktop row
+        contacts_table_rows += f"""
         <tr>
             <td><strong>#{c['id']}</strong></td>
             <td class="fw-bold">{c['name'] or 'N/A'}</td>
@@ -454,11 +553,48 @@ def render_admin_dashboard(bookings, contacts):
             <td>{c['message'] or ''}</td>
             <td class="small text-muted">{c['created_at'] or ''}</td>
             <td>
-                <a href="{reply_link}" class="btn btn-sm btn-outline-primary">
-                    <i class="fa-solid fa-reply"></i> Reply
-                </a>
+                <div class="d-flex gap-1 align-items-center">
+                    <a href="{reply_link}" class="btn btn-sm btn-outline-primary" title="Reply Email">
+                        <i class="fa-solid fa-reply"></i> Reply
+                    </a>
+                    <form method="POST" action="/admin/delete_contact/{c['id']}" onsubmit="return confirm('Delete message #{c['id']} from {c['name']}?');" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Message">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </form>
+                </div>
             </td>
         </tr>
+        """
+
+        # Mobile Card
+        contacts_mobile_cards += f"""
+        <div class="card shadow-sm border rounded-3 p-3 mb-3 bg-white">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    <span class="badge bg-dark me-1">#{c['id']}</span>
+                    <strong class="fs-6 text-dark">{c['name'] or 'N/A'}</strong>
+                </div>
+                <span class="badge bg-info text-dark">{c['subject'] or 'Inquiry'}</span>
+            </div>
+            <div class="small text-muted mb-2">
+                <div><i class="fa-solid fa-envelope me-2 text-primary"></i>{c['email'] or 'No email'}</div>
+                <div class="p-2 rounded bg-light mt-2 text-dark border">
+                    "{c['message'] or 'No message text'}"
+                </div>
+                <div class="text-end small text-muted mt-1">{c['created_at'] or ''}</div>
+            </div>
+            <div class="d-flex gap-2 pt-2 border-top">
+                <a href="{reply_link}" class="btn btn-primary btn-sm flex-fill fw-semibold">
+                    <i class="fa-solid fa-reply me-1"></i> Reply
+                </a>
+                <form method="POST" action="/admin/delete_contact/{c['id']}" onsubmit="return confirm('Delete message #{c['id']} permanently?');" class="d-inline">
+                    <button type="submit" class="btn btn-outline-danger btn-sm px-3" title="Delete Message">
+                        <i class="fa-solid fa-trash-can"></i> Delete
+                    </button>
+                </form>
+            </div>
+        </div>
         """
 
     return f"""
@@ -467,86 +603,118 @@ def render_admin_dashboard(bookings, contacts):
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Company Dashboard - Palm Glow</title>
+        <title>Palm Glow - Business Management</title>
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+        <style>
+            body {{
+                background-color: #f7f8fc;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            }}
+            .metric-card {{
+                border-radius: 14px;
+                border: none;
+                transition: transform 0.2s ease;
+            }}
+            .metric-card:hover {{
+                transform: translateY(-3px);
+            }}
+            .nav-pills .nav-link.active {{
+                background-color: maroon !important;
+            }}
+            .nav-pills .nav-link {{
+                color: #555;
+            }}
+        </style>
     </head>
-    <body class="bg-light">
-        <nav class="navbar navbar-dark bg-dark px-4 py-3 shadow">
-            <div class="container-fluid">
-                <span class="navbar-brand mb-0 h1 fw-bold">
-                    <i class="fa-brands fa-sketch text-warning me-2"></i> Palm Glow - Business Management
+    <body>
+        <nav class="navbar navbar-dark px-3 py-2 shadow" style="background: linear-gradient(145deg, #180208, #2a040e); border-bottom: 2px solid goldenrod;">
+            <div class="container-fluid d-flex justify-content-between align-items-center">
+                <span class="navbar-brand mb-0 h1 fw-bold fs-5">
+                    <i class="fa-brands fa-sketch text-warning me-2"></i> Palm Glow Business Portal
                 </span>
                 <div>
-                    <a href="/" target="_blank" class="btn btn-sm btn-outline-light me-2">
-                        <i class="fa-solid fa-globe me-1"></i> View Live Website
+                    <a href="/" target="_blank" class="btn btn-sm btn-outline-light me-1">
+                        <i class="fa-solid fa-globe me-1"></i> Website
                     </a>
                     <a href="/admin/logout" class="btn btn-sm btn-danger">
-                        <i class="fa-solid fa-right-from-bracket me-1"></i> Logout
+                        <i class="fa-solid fa-right-from-bracket"></i> Logout
                     </a>
                 </div>
             </div>
         </nav>
 
-        <div class="container my-5">
+        <div class="container my-4 px-3">
             <!-- Metrics Cards -->
-            <div class="row g-4 mb-4">
-                <div class="col-md-6 col-lg-4">
-                    <div class="card shadow-sm border-0 border-start border-warning border-4 p-3 bg-white">
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-4">
+                    <div class="card metric-card shadow-sm border-start border-warning border-4 p-3 bg-white">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
-                                <div class="text-muted small fw-semibold">TOTAL APPOINTMENTS</div>
+                                <div class="text-muted small fw-semibold">APPOINTMENTS</div>
                                 <div class="fs-2 fw-bold text-dark">{len(bookings)}</div>
                             </div>
-                            <i class="fa-solid fa-calendar-check text-warning fs-1"></i>
+                            <i class="fa-solid fa-calendar-check text-warning fs-2"></i>
                         </div>
                     </div>
                 </div>
 
-                <div class="col-md-6 col-lg-4">
-                    <div class="card shadow-sm border-0 border-start border-primary border-4 p-3 bg-white">
+                <div class="col-6 col-md-4">
+                    <div class="card metric-card shadow-sm border-start border-primary border-4 p-3 bg-white">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
-                                <div class="text-muted small fw-semibold">CONTACT INQUIRIES</div>
+                                <div class="text-muted small fw-semibold">MESSAGES</div>
                                 <div class="fs-2 fw-bold text-dark">{len(contacts)}</div>
                             </div>
-                            <i class="fa-solid fa-envelope-open-text text-primary fs-1"></i>
+                            <i class="fa-solid fa-envelope-open-text text-primary fs-2"></i>
                         </div>
                     </div>
                 </div>
 
-                <div class="col-md-6 col-lg-4">
-                    <div class="card shadow-sm border-0 border-start border-success border-4 p-3 bg-white">
+                <div class="col-12 col-md-4">
+                    <div class="card metric-card shadow-sm border-start border-success border-4 p-3 bg-white">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
-                                <div class="text-muted small fw-semibold">SYSTEM STATUS</div>
-                                <div class="fs-4 fw-bold text-success">Active 24/7</div>
+                                <div class="text-muted small fw-semibold">PORTAL STATUS</div>
+                                <div class="fs-5 fw-bold text-success">Live & Active</div>
                             </div>
-                            <i class="fa-solid fa-circle-check text-success fs-1"></i>
+                            <i class="fa-solid fa-circle-check text-success fs-2"></i>
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- Tabbed View -->
-            <div class="card shadow-sm border-0 rounded-4 p-4 bg-white">
-                <ul class="nav nav-pills mb-4" id="adminTabs" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link active fw-semibold" id="bookings-tab" data-bs-toggle="pill" data-bs-target="#bookings-pane" type="button">
-                            <i class="fa-solid fa-calendar-days me-2"></i> Bookings ({len(bookings)})
-                        </button>
-                    </li>
-                    <li class="nav-item ms-2" role="presentation">
-                        <button class="nav-link fw-semibold" id="contacts-tab" data-bs-toggle="pill" data-bs-target="#contacts-pane" type="button">
-                            <i class="fa-solid fa-message me-2"></i> Contact Messages ({len(contacts)})
-                        </button>
-                    </li>
-                </ul>
+            <div class="card shadow-sm border-0 rounded-4 p-3 p-md-4 bg-white">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                    <ul class="nav nav-pills" id="adminTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active fw-semibold" id="bookings-tab" data-bs-toggle="pill" data-bs-target="#bookings-pane" type="button">
+                                <i class="fa-solid fa-calendar-days me-1"></i> Bookings ({len(bookings)})
+                            </button>
+                        </li>
+                        <li class="nav-item ms-2" role="presentation">
+                            <button class="nav-link fw-semibold" id="contacts-tab" data-bs-toggle="pill" data-bs-target="#contacts-pane" type="button">
+                                <i class="fa-solid fa-message me-1"></i> Messages ({len(contacts)})
+                            </button>
+                        </li>
+                    </ul>
+
+                    <!-- Bulk Clear Options -->
+                    <div class="mt-2 mt-sm-0">
+                        <form method="POST" action="/admin/clear_bookings" onsubmit="return confirm('⚠️ CAUTION: Delete ALL {len(bookings)} bookings? This cannot be undone.');" class="d-inline">
+                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Clear all bookings">
+                                <i class="fa-solid fa-trash-can me-1"></i> Clear Bookings
+                            </button>
+                        </form>
+                    </div>
+                </div>
 
                 <div class="tab-content" id="adminTabsContent">
                     <!-- Bookings Pane -->
                     <div class="tab-pane fade show active" id="bookings-pane" role="tabpanel">
-                        <div class="table-responsive">
+                        <!-- Desktop Table View -->
+                        <div class="table-responsive d-none d-md-block">
                             <table class="table table-hover align-middle">
                                 <thead class="table-light">
                                     <tr>
@@ -557,19 +725,25 @@ def render_admin_dashboard(bookings, contacts):
                                         <th>Design</th>
                                         <th>Event</th>
                                         <th>Price</th>
-                                        <th>Quick Actions</th>
+                                        <th>Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {bookings_rows if bookings_rows else "<tr><td colspan='8' class='text-center py-4 text-muted'>No bookings recorded yet.</td></tr>"}
+                                    {bookings_table_rows if bookings_table_rows else "<tr><td colspan='8' class='text-center py-4 text-muted'>No appointments booked yet.</td></tr>"}
                                 </tbody>
                             </table>
+                        </div>
+
+                        <!-- Mobile Card View -->
+                        <div class="d-md-none">
+                            {bookings_mobile_cards if bookings_mobile_cards else "<div class='text-center py-4 text-muted'>No appointments booked yet.</div>"}
                         </div>
                     </div>
 
                     <!-- Contacts Pane -->
                     <div class="tab-pane fade" id="contacts-pane" role="tabpanel">
-                        <div class="table-responsive">
+                        <!-- Desktop Table View -->
+                        <div class="table-responsive d-none d-md-block">
                             <table class="table table-hover align-middle">
                                 <thead class="table-light">
                                     <tr>
@@ -579,13 +753,18 @@ def render_admin_dashboard(bookings, contacts):
                                         <th>Subject</th>
                                         <th>Message</th>
                                         <th>Sent At</th>
-                                        <th>Action</th>
+                                        <th>Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {contacts_rows if contacts_rows else "<tr><td colspan='7' class='text-center py-4 text-muted'>No contact messages recorded yet.</td></tr>"}
+                                    {contacts_table_rows if contacts_table_rows else "<tr><td colspan='7' class='text-center py-4 text-muted'>No contact messages recorded yet.</td></tr>"}
                                 </tbody>
                             </table>
+                        </div>
+
+                        <!-- Mobile Card View -->
+                        <div class="d-md-none">
+                            {contacts_mobile_cards if contacts_mobile_cards else "<div class='text-center py-4 text-muted'>No contact messages recorded yet.</div>"}
                         </div>
                     </div>
                 </div>
