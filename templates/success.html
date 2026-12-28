@@ -137,6 +137,13 @@
             <div>
                 <i class="fa-solid fa-circle-check text-success" style="font-size: 4rem;"></i>
             </div>
+            {% if is_paid %}
+            <div class="mt-2">
+                <span class="badge bg-success px-3 py-2 fs-6 rounded-pill">
+                    <i class="fa-solid fa-shield-halved me-1"></i> Online Payment Verified
+                </span>
+            </div>
+            {% endif %}
             <h2>{{ headline }}</h2>
             <p class="lead-msg">{{ message }}</p>
 

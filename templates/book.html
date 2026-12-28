@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Contact</title>
+    <title>Book Appointment - Palm Glow</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap-5.3.8-dist/css/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='aashiga.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='responsive.css') }}">
@@ -79,10 +79,11 @@
     </div>
 </div>
 
-<form action="/confirm" method="POST" class="container mb-5 px-3">
-  <input type="hidden" name="length" value="{{ length or '' }}">
-  <input type="hidden" name="glitter" value="{{ glitter or '' }}">
-  <input type="hidden" name="total" value="{{ total or '' }}">
+<form id="bookingForm" action="/confirm" method="POST" class="container mb-5 px-3" data-razorpay-enabled="{{ 'true' if razorpay_enabled else 'false' }}">
+  <input type="hidden" name="custom_design_price" id="customDesignPrice" value="{{ custom_design_price or '' }}">
+  <input type="hidden" name="length" id="customLength" value="{{ length or '' }}">
+  <input type="hidden" name="glitter" id="customGlitter" value="{{ glitter or '' }}">
+  <input type="hidden" name="total" id="bookingTotalInput" value="{{ total or '' }}">
 
   <div class="row justify-content-center">
     <div class="col-12 col-md-8 col-lg-6">
@@ -156,31 +157,110 @@
         <div class="mb-4">
           <label class="form-label fw-semibold mb-2" style="color: maroon;">Design Preference</label>
 
-          <div class="touch-option">
-            <input class="form-check-input" type="radio" id="des-bridal" name="design" value="Bridal" {% if design == '5000' or design == 'Bridal' %}checked{% endif %} required>
-            <label class="form-check-label" for="des-bridal">👑 Bridal Design</label>
+          <div class="touch-option d-flex justify-content-between align-items-center">
+            <div>
+              <input class="form-check-input" type="radio" id="des-bridal" name="design" value="Bridal" data-price="5000" {% if design == '5000' or design == 'Bridal' %}checked{% endif %} required>
+              <label class="form-check-label" for="des-bridal">👑 Bridal Design</label>
+            </div>
+            <span class="fw-bold text-success">₹5000</span>
           </div>
 
-          <div class="touch-option">
-            <input class="form-check-input" type="radio" id="des-arabic" name="design" value="Arabic" {% if design == '2000' or design == 'Arabic' %}checked{% endif %} required>
-            <label class="form-check-label" for="des-arabic">✨ Arabic Design</label>
+          <div class="touch-option d-flex justify-content-between align-items-center">
+            <div>
+              <input class="form-check-input" type="radio" id="des-arabic" name="design" value="Arabic" data-price="2000" {% if design == '2000' or design == 'Arabic' %}checked{% endif %} required>
+              <label class="form-check-label" for="des-arabic">✨ Arabic Design</label>
+            </div>
+            <span class="fw-bold text-success">₹2000</span>
           </div>
 
-          <div class="touch-option">
-            <input class="form-check-input" type="radio" id="des-indo" name="design" value="Indo-Arabic" {% if design == '2500' or design == 'Indo-Arabic' %}checked{% endif %} required>
-            <label class="form-check-label" for="des-indo">🌸 Indo-Arabic Design</label>
+          <div class="touch-option d-flex justify-content-between align-items-center">
+            <div>
+              <input class="form-check-input" type="radio" id="des-traditional" name="design" value="Traditional" data-price="1500" {% if design == '1500' or design == 'Traditional' %}checked{% endif %} required>
+              <label class="form-check-label" for="des-traditional">🪔 Traditional Design</label>
+            </div>
+            <span class="fw-bold text-success">₹1500</span>
           </div>
 
-          <div class="touch-option">
-            <input class="form-check-input" type="radio" id="des-custom" name="design" value="Customized" {% if total or design == 'Customized' %}checked{% endif %} required>
-            <label class="form-check-label" for="des-custom">🎨 Customized Package</label>
+          <div class="touch-option d-flex justify-content-between align-items-center">
+            <div>
+              <input class="form-check-input" type="radio" id="des-indo" name="design" value="Indo-Arabic" data-price="2500" {% if design == '2500' or design == 'Indo-Arabic' %}checked{% endif %} required>
+              <label class="form-check-label" for="des-indo">🌸 Indo-Arabic Design</label>
+            </div>
+            <span class="fw-bold text-success">₹2500</span>
+          </div>
+
+          {% if total and total != '0' %}
+          <div class="touch-option d-flex justify-content-between align-items-center">
+            <div>
+              <input class="form-check-input" type="radio" id="des-custom" name="design" value="Customized" data-price="{{ total }}" {% if design == 'Customized' or total %}checked{% endif %} required>
+              <label class="form-check-label" for="des-custom">🎨 Customized Package</label>
+            </div>
+            <span class="fw-bold text-success">₹{{ total }}</span>
+          </div>
+          {% else %}
+          <div class="touch-option d-flex justify-content-between align-items-center">
+            <div>
+              <input class="form-check-input" type="radio" id="des-custom" name="design" value="Customized" data-price="0" {% if design == 'Customized' %}checked{% endif %} required>
+              <label class="form-check-label" for="des-custom">🎨 Customized Package <small class="text-muted">(custom quote)</small></label>
+            </div>
+            <a href="{{ url_for('customized') }}" class="small text-decoration-none fw-semibold" style="color: maroon;">Build →</a>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Payable Total Summary -->
+        <div class="p-3 rounded-3 mb-4 text-center" style="background: #fdfbf7; border: 1.5px dashed #ebd9b8;">
+          <span class="text-muted small d-block">Total Amount</span>
+          <h3 class="mb-0 fw-bold" style="color: maroon;">₹ <span id="payableAmount">{{ total if total and total != '0' else '0' }}</span></h3>
+          <small id="customQuoteHint" class="text-muted d-none">Custom package quote will be confirmed on WhatsApp.</small>
+        </div>
+
+        <!-- Payment Method -->
+        <div class="mb-4">
+          <label class="form-label fw-semibold mb-2" style="color: maroon;">Payment Method</label>
+
+          <div class="touch-option d-flex justify-content-between align-items-center {% if not razorpay_enabled %}opacity-75{% endif %}">
+            <div>
+              <input class="form-check-input" type="radio" id="pay-online" name="payment_method" value="razorpay" {% if razorpay_enabled %}checked{% else %}disabled{% endif %}>
+              <label class="form-check-label fw-semibold" for="pay-online">
+                💳 Pay Online (UPI / Card / NetBanking)
+              </label>
+              <div class="small text-muted ms-4">
+                {% if razorpay_enabled %}
+                  Secured by Razorpay — Instant confirmation
+                {% else %}
+                  Online payment is being configured. Use Pay Later for now.
+                {% endif %}
+              </div>
+            </div>
+            <span class="badge {% if razorpay_enabled %}bg-success{% else %}bg-secondary{% endif %}">
+              {% if razorpay_enabled %}Razorpay{% else %}Soon{% endif %}
+            </span>
+          </div>
+
+          <div class="touch-option d-flex justify-content-between align-items-center">
+            <div>
+              <input class="form-check-input" type="radio" id="pay-later" name="payment_method" value="pay_later" {% if not razorpay_enabled %}checked{% endif %}>
+              <label class="form-check-label fw-semibold" for="pay-later">
+                🤝 Book Now, Pay Later
+              </label>
+              <div class="small text-muted ms-4">Pay directly at your appointment</div>
+            </div>
           </div>
         </div>
 
+        <!-- Inline Payment Alert -->
+        <div id="paymentAlert" class="alert alert-danger d-none small mb-3" role="alert"></div>
+
         <!-- Submit Button -->
-        <button type="submit" class="btn text-white w-100 py-3 fs-5 fw-bold shadow" style="background-color: maroon; border-radius: 10px;">
-          Confirm Booking
+        <button type="submit" id="submitBookingBtn" class="btn text-white w-100 py-3 fs-5 fw-bold shadow" style="background-color: maroon; border-radius: 10px;">
+          {% if razorpay_enabled %}Pay Securely &amp; Book{% else %}Confirm Booking{% endif %}
         </button>
+
+        <div class="text-center mt-2 small text-muted">
+          <i class="fa-solid fa-shield-halved text-success me-1"></i>
+          100% safe &amp; encrypted booking
+        </div>
 
       </div>
     </div>
@@ -403,6 +483,201 @@
     </a>
 
     <script src="{{ url_for('static', filename='bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js') }}"></script>
+    {% if razorpay_enabled %}
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    {% endif %}
+    <script>
+      (function () {
+        const form = document.getElementById('bookingForm');
+        const RAZORPAY_ENABLED = form.getAttribute('data-razorpay-enabled') === 'true';
+        const payableEl = document.getElementById('payableAmount');
+        const totalInput = document.getElementById('bookingTotalInput');
+        const submitBtn = document.getElementById('submitBookingBtn');
+        const alertBox = document.getElementById('paymentAlert');
+        const customHint = document.getElementById('customQuoteHint');
+        const payOnlineRadio = document.getElementById('pay-online');
+        const payLaterRadio = document.getElementById('pay-later');
+
+        function getSelectedPrice() {
+          const checked = form.querySelector('input[name="design"]:checked');
+          return checked ? parseInt(checked.getAttribute('data-price') || '0', 10) : 0;
+        }
+
+        function isOnlinePaymentSelected() {
+          return RAZORPAY_ENABLED && payOnlineRadio && payOnlineRadio.checked;
+        }
+
+        function showError(msg) {
+          alertBox.textContent = msg;
+          alertBox.classList.remove('d-none');
+          alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function clearError() {
+          alertBox.classList.add('d-none');
+          alertBox.textContent = '';
+        }
+
+        function setLoading(loading, text) {
+          submitBtn.disabled = loading;
+          submitBtn.innerHTML = loading
+            ? '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' + text
+            : text;
+        }
+
+        function updateUI() {
+          const price = getSelectedPrice();
+          payableEl.textContent = price;
+          totalInput.value = price > 0 ? String(price) : '';
+
+          const checkedDesign = form.querySelector('input[name="design"]:checked');
+          const needsCustomQuote = checkedDesign && checkedDesign.value === 'Customized' && price <= 0;
+          customHint.classList.toggle('d-none', !needsCustomQuote);
+
+          if (isOnlinePaymentSelected() && price > 0) {
+            submitBtn.innerHTML = '<i class="fa-solid fa-lock me-2"></i>Pay ₹' + price + ' Securely via Razorpay';
+          } else if (isOnlinePaymentSelected() && needsCustomQuote) {
+            submitBtn.textContent = 'Select a Package or Pay Later';
+          } else {
+            submitBtn.textContent = 'Confirm Booking';
+          }
+        }
+
+        form.querySelectorAll('input[name="design"], input[name="payment_method"]').forEach(el => {
+          el.addEventListener('change', function () {
+            clearError();
+            updateUI();
+          });
+        });
+        updateUI();
+
+        form.addEventListener('submit', async function (e) {
+          if (!isOnlinePaymentSelected()) {
+            return; // Normal form POST to /confirm (Pay Later)
+          }
+
+          e.preventDefault();
+          clearError();
+
+          if (!form.reportValidity()) {
+            return;
+          }
+
+          const price = getSelectedPrice();
+          if (price <= 0) {
+            showError('Please select a design package with a price, or choose "Book Now, Pay Later" for a custom quote.');
+            return;
+          }
+
+          if (typeof Razorpay === 'undefined') {
+            showError('Payment gateway could not load. Please check your internet connection or choose "Book Now, Pay Later".');
+            return;
+          }
+
+          const formData = new FormData(form);
+          const payload = {
+            name: formData.get('name'),
+            phone: formData.get('phone'),
+            email: formData.get('email'),
+            address: formData.get('address'),
+            date: formData.get('date'),
+            time: formData.get('time'),
+            event: formData.getAll('event'),
+            other_event: formData.get('other_event'),
+            design: formData.get('design'),
+            custom_design_price: formData.get('custom_design_price'),
+            length: formData.get('length'),
+            glitter: formData.get('glitter'),
+          };
+
+          setLoading(true, 'Creating Payment Order...');
+
+          let orderData;
+          try {
+            const resp = await fetch('/create-order', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+            orderData = await resp.json();
+            if (!resp.ok || !orderData.ok) {
+              setLoading(false, '');
+              updateUI();
+              showError(orderData.error || 'Could not start payment. Please try again.');
+              return;
+            }
+          } catch (err) {
+            setLoading(false, '');
+            updateUI();
+            showError('Network error while connecting to payment server. Please try again.');
+            return;
+          }
+
+          const options = {
+            key: orderData.key_id,
+            amount: orderData.amount,
+            currency: orderData.currency,
+            name: orderData.name,
+            description: orderData.description,
+            order_id: orderData.order_id,
+            prefill: orderData.prefill,
+            theme: { color: '#800000' },
+            handler: async function (response) {
+              setLoading(true, 'Verifying Payment...');
+              try {
+                const verifyResp = await fetch('/verify-payment', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    razorpay_order_id: response.razorpay_order_id,
+                    razorpay_payment_id: response.razorpay_payment_id,
+                    razorpay_signature: response.razorpay_signature,
+                  }),
+                });
+                const verifyData = await verifyResp.json();
+                if (verifyResp.ok && verifyData.ok && verifyData.redirect_url) {
+                  window.location.href = verifyData.redirect_url;
+                } else {
+                  setLoading(false, '');
+                  updateUI();
+                  showError(verifyData.error || 'Payment verification failed. Please contact support with Payment ID: ' + response.razorpay_payment_id);
+                }
+              } catch (err) {
+                setLoading(false, '');
+                updateUI();
+                showError('Unable to verify payment right now. Please contact us on WhatsApp with Payment ID: ' + response.razorpay_payment_id);
+              }
+            },
+            modal: {
+              ondismiss: function () {
+                setLoading(false, '');
+                updateUI();
+                fetch('/payment-failed', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ order_id: orderData.order_id }),
+                }).catch(() => {});
+                showError('Payment was cancelled. You can retry payment or choose "Book Now, Pay Later".');
+              }
+            }
+          };
+
+          const rzp = new Razorpay(options);
+          rzp.on('payment.failed', function (response) {
+            fetch('/payment-failed', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ order_id: orderData.order_id }),
+            }).catch(() => {});
+            setLoading(false, '');
+            updateUI();
+            const reason = (response && response.error && response.error.description) || 'Payment failed. Please try again.';
+            showError('Payment failed: ' + reason);
+          });
+          rzp.open();
+        });
+      })();
+    </script>
     <!-- <script src="bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js"></script> -->
 </body>
 

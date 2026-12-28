@@ -1,16 +1,44 @@
 import os
+import base64
+import hashlib
+import hmac
+import json
 import sqlite3
 import smtplib
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-from flask import Flask, render_template, request, session, redirect, url_for
+from flask import Flask, render_template, request, session, redirect, url_for, jsonify
 
 # Base directory and SQLite database path
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 db_path = os.path.join(BASE_DIR, 'database.db')
+
+
+# Load optional local .env file without extra dependencies (never overrides OS env vars)
+def load_env_file():
+    env_path = os.path.join(BASE_DIR, '.env')
+    if not os.path.exists(env_path):
+        return
+    try:
+        with open(env_path, 'r', encoding='utf-8') as f:
+            for raw_line in f:
+                line = raw_line.strip()
+                if not line or line.startswith('#') or '=' not in line:
+                    continue
+                key, value = line.split('=', 1)
+                key = key.strip()
+                value = value.strip().strip('"').strip("'")
+                if key and key not in os.environ:
+                    os.environ[key] = value
+    except Exception as e:
+        print(f"⚠️ [ENV LOAD WARNING] {e}")
+
+
+load_env_file()
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "palmglow_production_secret_key_2026")
@@ -19,6 +47,142 @@ ADMIN_PIN = os.environ.get("ADMIN_PIN", "palmglow2026")
 COMPANY_EMAIL = os.environ.get("ALERT_EMAIL", "aashiga10806@gmail.com")
 OWNER_WHATSAPP = os.environ.get("OWNER_WHATSAPP", "919047707580")
 CALLMEBOT_APIKEY = os.environ.get("CALLMEBOT_APIKEY", "")
+
+# Razorpay Configuration (set in environment variables or local .env file)
+RAZORPAY_KEY_ID = os.environ.get("RAZORPAY_KEY_ID", "").strip()
+RAZORPAY_KEY_SECRET = os.environ.get("RAZORPAY_KEY_SECRET", "").strip()
+
+# Authoritative server-side pricing (INR)
+DESIGN_PRICES = {
+    'Bridal': 5000,
+    'Arabic': 2000,
+    'Traditional': 1500,
+    'Indo-Arabic': 2500,
+}
+CUSTOM_DESIGN_VALUES = {'5000': 5000, '2000': 2000, '1500': 1500, '2500': 2500}
+CUSTOM_LENGTH_VALUES = {'1000': 1000, '500': 500, '300': 300}
+GLITTER_PRICE = 300
+
+
+# ------------------ RAZORPAY PAYMENT HELPERS ------------------
+def is_razorpay_configured():
+    return bool(RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET)
+
+
+def calculate_booking_total(design_val, custom_design_price='', length='', glitter=''):
+    """Computes authoritative booking amount in INR on the server."""
+    if design_val in DESIGN_PRICES:
+        return DESIGN_PRICES[design_val]
+    if design_val == 'Customized':
+        base = CUSTOM_DESIGN_VALUES.get(str(custom_design_price).strip(), 0)
+        coverage = CUSTOM_LENGTH_VALUES.get(str(length).strip(), 0)
+        glitter_val = str(glitter).strip().lower()
+        extras = GLITTER_PRICE if glitter_val in ('300', 'yes', 'true', 'on') else 0
+        return base + coverage + extras
+    return 0
+
+
+def create_razorpay_order(amount_inr, receipt, notes=None):
+    """Creates a Razorpay order using the official REST API (zero extra packages)."""
+    amount_paise = int(amount_inr) * 100
+    payload = {
+        'amount': amount_paise,
+        'currency': 'INR',
+        'receipt': str(receipt)[:40],
+        'payment_capture': 1,
+    }
+    if notes:
+        payload['notes'] = {str(k): str(v)[:250] for k, v in notes.items()}
+
+    auth_token = base64.b64encode(
+        f"{RAZORPAY_KEY_ID}:{RAZORPAY_KEY_SECRET}".encode('utf-8')
+    ).decode('utf-8')
+
+    req = urllib.request.Request(
+        "https://api.razorpay.com/v1/orders",
+        data=json.dumps(payload).encode('utf-8'),
+        headers={
+            'Authorization': f'Basic {auth_token}',
+            'Content-Type': 'application/json',
+            'User-Agent': 'PalmGlow-Flask/1.0',
+        },
+        method='POST',
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return json.loads(resp.read().decode('utf-8'))
+
+
+def verify_razorpay_signature(order_id, payment_id, signature):
+    """Verifies Razorpay Checkout HMAC-SHA256 signature securely."""
+    if not (order_id and payment_id and signature and RAZORPAY_KEY_SECRET):
+        return False
+    expected = hmac.new(
+        RAZORPAY_KEY_SECRET.encode('utf-8'),
+        f"{order_id}|{payment_id}".encode('utf-8'),
+        hashlib.sha256,
+    ).hexdigest()
+    return hmac.compare_digest(expected, str(signature))
+
+
+def send_booking_notifications(name, phone, email, address, date, time, event_str, design_val, total, payment_status='Pay Later', payment_id=''):
+    """Logs, emails, and sends optional WhatsApp alert for a booking."""
+    payment_line = f"{payment_status} ({payment_id})" if payment_id else payment_status
+
+    print("\n" + "=" * 55)
+    print("✨ [NEW BOOKING STORED IN DATABASE]")
+    print(f"   Customer : {name}")
+    print(f"   Phone    : {phone}")
+    print(f"   Email    : {email}")
+    print(f"   Date/Time: {date} at {time}")
+    print(f"   Event    : {event_str}")
+    print(f"   Design   : {design_val}")
+    if total:
+        print(f"   Total    : ₹{total}")
+    print(f"   Payment  : {payment_line}")
+    print(f"   Address  : {address}")
+    print("   Status   : Saved to database.db successfully!")
+    print("=" * 55 + "\n")
+
+    email_html = f"""
+    <h2>✨ New Booking Received - Palm Glow</h2>
+    <p><strong>Customer:</strong> {name}</p>
+    <p><strong>Phone:</strong> {phone}</p>
+    <p><strong>Email:</strong> {email}</p>
+    <p><strong>Date & Time:</strong> {date} at {time}</p>
+    <p><strong>Design:</strong> {design_val}</p>
+    <p><strong>Event:</strong> {event_str}</p>
+    <p><strong>Total:</strong> ₹{total if total else 'Standard'}</p>
+    <p><strong>Payment Status:</strong> {payment_line}</p>
+    <p><strong>Address:</strong> {address}</p>
+    """
+    subject_prefix = "✅ Paid Booking" if payment_status == "Paid" else "✨ New Booking"
+    send_email_alert(f"{subject_prefix} from {name} ({date})", email_html)
+
+    send_whatsapp_alert(
+        f"{subject_prefix} from {name}!\n"
+        f"Phone: {phone}\n"
+        f"Date: {date} at {time}\n"
+        f"Design: {design_val}\n"
+        f"Total: ₹{total}\n"
+        f"Payment: {payment_line}"
+    )
+
+
+def build_booking_wa_url(name, phone, date, time, design_val, event_str, total, address, payment_status='Pay Later', payment_id=''):
+    payment_text = f"Paid Online ✅ (ID: {payment_id})" if payment_status == 'Paid' and payment_id else payment_status
+    wa_msg = (
+        f"✨ *New Booking Request - Palm Glow* ✨\n\n"
+        f"👤 *Customer:* {name}\n"
+        f"📞 *Phone:* {phone}\n"
+        f"📅 *Date & Time:* {date} at {time}\n"
+        f"🎨 *Design:* {design_val}\n"
+        f"🎉 *Event:* {event_str}\n"
+        f"💰 *Total:* ₹{total if total else 'Standard'}\n"
+        f"💳 *Payment:* {payment_text}\n"
+        f"📍 *Address:* {address or 'N/A'}\n\n"
+        f"Hello Palm Glow, please confirm my appointment!"
+    )
+    return f"https://wa.me/{OWNER_WHATSAPP}?text={urllib.parse.quote(wa_msg)}"
 
 
 # ------------------ WHATSAPP NOTIFICATION SERVICE ------------------
@@ -102,7 +266,12 @@ def init_db():
     # Safely migrate existing bookings table if created with old schema
     cursor.execute("PRAGMA table_info(bookings)")
     existing_booking_cols = [col[1] for col in cursor.fetchall()]
-    all_booking_cols = ['name', 'phone', 'email', 'address', 'date', 'time', 'event', 'design', 'length', 'glitter', 'total', 'created_at']
+    all_booking_cols = [
+        'name', 'phone', 'email', 'address', 'date', 'time', 'event',
+        'design', 'length', 'glitter', 'total', 'created_at',
+        'payment_status', 'payment_method', 'amount_paid',
+        'razorpay_order_id', 'razorpay_payment_id', 'razorpay_signature',
+    ]
     for col in all_booking_cols:
         if col not in existing_booking_cols:
             cursor.execute(f"ALTER TABLE bookings ADD COLUMN {col} TEXT")
@@ -127,8 +296,11 @@ def init_db():
         if col not in existing_contact_cols:
             cursor.execute(f"ALTER TABLE contacts ADD COLUMN {col} TEXT")
 
-    # Backfill missing created_at on existing records
+    # Backfill missing created_at and payment defaults on existing records
     cursor.execute("UPDATE bookings SET created_at = '11 Nov 2026, 12:00 PM' WHERE created_at IS NULL OR created_at = ''")
+    cursor.execute("UPDATE bookings SET payment_status = 'Pay Later' WHERE payment_status IS NULL OR payment_status = ''")
+    cursor.execute("UPDATE bookings SET payment_method = 'Pay Later' WHERE payment_method IS NULL OR payment_method = ''")
+    cursor.execute("UPDATE bookings SET amount_paid = '0' WHERE amount_paid IS NULL OR amount_paid = ''")
     cursor.execute("UPDATE contacts SET created_at = '11 Nov 2026, 12:00 PM' WHERE created_at IS NULL OR created_at = ''")
 
     conn.commit()
@@ -169,7 +341,10 @@ def discover():
 
 @app.route('/book')
 def booking():
-    return render_template('book.html')
+    return render_template('book.html',
+                           design_prices=DESIGN_PRICES,
+                           razorpay_key_id=RAZORPAY_KEY_ID,
+                           razorpay_enabled=is_razorpay_configured())
 
 
 @app.route('/terms')
@@ -190,7 +365,7 @@ def customized():
         design_val = request.form.get('design')
         length = request.form.get('length')
         glitter = request.form.get('glitter') or "No"
-        total = request.form.get('total')
+        total = calculate_booking_total('Customized', design_val, length, glitter)
 
         print("\n" + "-" * 50)
         print("🎨 [CUSTOM DESIGN SELECTED]")
@@ -201,15 +376,19 @@ def customized():
         print("-" * 50 + "\n")
 
         return render_template('book.html',
-                               design=design_val,
+                               design='Customized',
+                               custom_design_price=design_val,
                                length=length,
                                glitter=glitter,
-                               total=total)
+                               total=str(total),
+                               design_prices=DESIGN_PRICES,
+                               razorpay_key_id=RAZORPAY_KEY_ID,
+                               razorpay_enabled=is_razorpay_configured())
 
     return render_template('customized.html')
 
 
-# ------------------ CONFIRM BOOKING (SAVES TO DB & ALERTS) ------------------
+# ------------------ CONFIRM BOOKING (PAY LATER FLOW) ------------------
 
 @app.route('/confirm', methods=['POST'])
 def confirm():
@@ -220,9 +399,9 @@ def confirm():
     date = request.form.get('date', '').strip()
     time = request.form.get('time', '').strip()
     design_val = request.form.get('design', '').strip()
+    custom_design_price = request.form.get('custom_design_price', '').strip()
     length = request.form.get('length', '').strip()
     glitter = request.form.get('glitter', '').strip()
-    total = request.form.get('total', '').strip()
 
     events = request.form.getlist('event')
     other_event = request.form.get('other_event', '').strip()
@@ -230,62 +409,38 @@ def confirm():
         events.append(f"Other: {other_event}")
     event_str = ", ".join(events) if events else "General"
 
+    computed_total = calculate_booking_total(design_val, custom_design_price, length, glitter)
+    total = str(computed_total) if computed_total > 0 else request.form.get('total', '').strip()
+
     # 1. Save to SQLite database with exact booking timestamp
     booked_on = datetime.now().strftime("%d %b %Y, %I:%M %p")
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
     cursor.execute('''
-        INSERT INTO bookings (name, phone, email, address, date, time, event, design, length, glitter, total, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ''', (name, phone, email, address, date, time, event_str, design_val, length, glitter, total, booked_on))
+        INSERT INTO bookings (
+            name, phone, email, address, date, time, event, design,
+            length, glitter, total, created_at,
+            payment_status, payment_method, amount_paid
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ''', (
+        name, phone, email, address, date, time, event_str, design_val,
+        length, glitter, total, booked_on,
+        'Pay Later', 'Pay Later', '0'
+    ))
     conn.commit()
     conn.close()
 
-    # 2. Terminal Activity Logging
-    print("\n" + "=" * 55)
-    print("✨ [NEW BOOKING STORED IN DATABASE]")
-    print(f"   Customer : {name}")
-    print(f"   Phone    : {phone}")
-    print(f"   Email    : {email}")
-    print(f"   Date/Time: {date} at {time}")
-    print(f"   Event    : {event_str}")
-    print(f"   Design   : {design_val}")
-    if total:
-        print(f"   Total    : ₹{total}")
-    print(f"   Address  : {address}")
-    print("   Status   : Saved to database.db successfully!")
-    print("=" * 55 + "\n")
-
-    # 3. Trigger Email & WhatsApp Alert
-    email_html = f"""
-    <h2>✨ New Booking Received - Palm Glow</h2>
-    <p><strong>Customer:</strong> {name}</p>
-    <p><strong>Phone:</strong> {phone}</p>
-    <p><strong>Email:</strong> {email}</p>
-    <p><strong>Date & Time:</strong> {date} at {time}</p>
-    <p><strong>Design:</strong> {design_val}</p>
-    <p><strong>Event:</strong> {event_str}</p>
-    <p><strong>Estimated Total:</strong> ₹{total if total else 'Standard'}</p>
-    <p><strong>Address:</strong> {address}</p>
-    """
-    send_email_alert(f"✨ New Booking from {name} ({date})", email_html)
-
-    # 4. WhatsApp message with complete booking details pre-composed for owner
-    wa_msg = (
-        f"✨ *New Booking Request - Palm Glow* ✨\n\n"
-        f"👤 *Customer:* {name}\n"
-        f"📞 *Phone:* {phone}\n"
-        f"📅 *Date & Time:* {date} at {time}\n"
-        f"🎨 *Design:* {design_val}\n"
-        f"🎉 *Event:* {event_str}\n"
-        f"💰 *Total:* ₹{total if total else 'Standard'}\n"
-        f"📍 *Address:* {address or 'N/A'}\n\n"
-        f"Hello Palm Glow, please confirm my appointment!"
+    # 2. Log + Email + Optional WhatsApp alert
+    send_booking_notifications(
+        name, phone, email, address, date, time, event_str, design_val, total,
+        payment_status='Pay Later'
     )
-    wa_url = f"https://wa.me/{OWNER_WHATSAPP}?text={urllib.parse.quote(wa_msg)}"
 
-    # Optional server-side alert via CallMeBot if configured
-    send_whatsapp_alert(f"✨ New Booking from {name}!\nPhone: {phone}\nDate: {date} at {time}\nDesign: {design_val}\nTotal: ₹{total}")
+    wa_url = build_booking_wa_url(
+        name, phone, date, time, design_val, event_str, total, address,
+        payment_status='Pay Later'
+    )
 
     return render_template('success.html',
                            title="Booking Confirmed",
@@ -299,8 +454,270 @@ def confirm():
                                'Design': design_val,
                                'Event Type': event_str,
                                'Estimated Total': f"₹{total}" if total else "Standard Pricing",
+                               'Payment Status': 'Pay Later (At Appointment)',
                                'Address': address
                            })
+
+
+# ------------------ RAZORPAY PAYMENT ROUTES ------------------
+
+@app.route('/create-order', methods=['POST'])
+def create_order():
+    if not is_razorpay_configured():
+        return jsonify({
+            'ok': False,
+            'error': 'Online payment is not configured yet. Please choose Pay Later or contact us on WhatsApp.'
+        }), 503
+
+    data = request.get_json(silent=True) or request.form
+    name = str(data.get('name', '')).strip()
+    phone = str(data.get('phone', '')).strip()
+    email = str(data.get('email', '')).strip()
+    address = str(data.get('address', '')).strip()
+    date = str(data.get('date', '')).strip()
+    time = str(data.get('time', '')).strip()
+    design_val = str(data.get('design', '')).strip()
+    custom_design_price = str(data.get('custom_design_price', '')).strip()
+    length = str(data.get('length', '')).strip()
+    glitter = str(data.get('glitter', '')).strip()
+
+    raw_events = data.get('event', [])
+    if isinstance(raw_events, str):
+        events = [e.strip() for e in raw_events.split(',') if e.strip()]
+    elif isinstance(raw_events, list):
+        events = [str(e).strip() for e in raw_events if str(e).strip()]
+    else:
+        events = []
+
+    other_event = str(data.get('other_event', '')).strip()
+    if other_event:
+        events.append(f"Other: {other_event}")
+    event_str = ", ".join(events) if events else "General"
+
+    if not all([name, phone, email, address, date, time, design_val]):
+        return jsonify({
+            'ok': False,
+            'error': 'Please fill in all required booking details before paying.'
+        }), 400
+
+    amount_inr = calculate_booking_total(design_val, custom_design_price, length, glitter)
+    if amount_inr <= 0:
+        return jsonify({
+            'ok': False,
+            'error': 'Please select a valid design package with a price before paying online.'
+        }), 400
+
+    # 1. Insert pending booking record
+    booked_on = datetime.now().strftime("%d %b %Y, %I:%M %p")
+    conn = sqlite3.connect(db_path)
+    cursor = conn.cursor()
+    cursor.execute('''
+        INSERT INTO bookings (
+            name, phone, email, address, date, time, event, design,
+            length, glitter, total, created_at,
+            payment_status, payment_method, amount_paid
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ''', (
+        name, phone, email, address, date, time, event_str, design_val,
+        length, glitter, str(amount_inr), booked_on,
+        'Pending', 'Razorpay', '0'
+    ))
+    booking_id = cursor.lastrowid
+    conn.commit()
+
+    # 2. Create Razorpay Order
+    try:
+        order = create_razorpay_order(
+            amount_inr=amount_inr,
+            receipt=f"palmglow_{booking_id}",
+            notes={
+                'booking_id': booking_id,
+                'customer': name,
+                'design': design_val,
+                'date': date,
+            },
+        )
+    except urllib.error.HTTPError as e:
+        err_body = ''
+        try:
+            err_body = e.read().decode('utf-8')
+        except Exception:
+            pass
+        print(f"⚠️ [RAZORPAY HTTP ERROR] {e.code}: {err_body}")
+        cursor.execute("UPDATE bookings SET payment_status = 'Failed' WHERE id = ?", (booking_id,))
+        conn.commit()
+        conn.close()
+        return jsonify({
+            'ok': False,
+            'error': 'Could not create payment order with Razorpay. Please verify Razorpay API keys or try again.'
+        }), 502
+    except Exception as e:
+        print(f"⚠️ [RAZORPAY ORDER ERROR] {e}")
+        cursor.execute("UPDATE bookings SET payment_status = 'Failed' WHERE id = ?", (booking_id,))
+        conn.commit()
+        conn.close()
+        return jsonify({
+            'ok': False,
+            'error': 'Unable to reach Razorpay payment server right now. Please try again or choose Pay Later.'
+        }), 502
+
+    order_id = order.get('id', '')
+    cursor.execute(
+        "UPDATE bookings SET razorpay_order_id = ? WHERE id = ?",
+        (order_id, booking_id)
+    )
+    conn.commit()
+    conn.close()
+
+    session['pending_booking_id'] = booking_id
+
+    return jsonify({
+        'ok': True,
+        'key_id': RAZORPAY_KEY_ID,
+        'order_id': order_id,
+        'amount': order.get('amount', amount_inr * 100),
+        'currency': order.get('currency', 'INR'),
+        'booking_id': booking_id,
+        'name': 'Palm Glow Mehndi Arts',
+        'description': f"{design_val} Mehndi Booking (#{booking_id})",
+        'prefill': {
+            'name': name,
+            'email': email,
+            'contact': phone,
+        },
+    })
+
+
+@app.route('/verify-payment', methods=['POST'])
+def verify_payment():
+    if not is_razorpay_configured():
+        return jsonify({'ok': False, 'error': 'Razorpay is not configured.'}), 503
+
+    data = request.get_json(silent=True) or request.form
+    order_id = str(data.get('razorpay_order_id', '')).strip()
+    payment_id = str(data.get('razorpay_payment_id', '')).strip()
+    signature = str(data.get('razorpay_signature', '')).strip()
+
+    if not (order_id and payment_id and signature):
+        return jsonify({'ok': False, 'error': 'Missing payment verification details.'}), 400
+
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM bookings WHERE razorpay_order_id = ?", (order_id,))
+    booking = cursor.fetchone()
+
+    if not booking:
+        conn.close()
+        return jsonify({'ok': False, 'error': 'Booking order not found.'}), 404
+
+    # Idempotency: return success if this exact payment was already verified
+    if booking['payment_status'] == 'Paid' and booking['razorpay_payment_id'] == payment_id:
+        conn.close()
+        session['last_booking_id'] = booking['id']
+        return jsonify({'ok': True, 'redirect_url': url_for('booking_success')})
+
+    if not verify_razorpay_signature(order_id, payment_id, signature):
+        cursor.execute(
+            "UPDATE bookings SET payment_status = 'Failed', razorpay_payment_id = ? WHERE id = ?",
+            (payment_id, booking['id'])
+        )
+        conn.commit()
+        conn.close()
+        return jsonify({'ok': False, 'error': 'Payment signature verification failed. Please contact support.'}), 400
+
+    cursor.execute('''
+        UPDATE bookings
+        SET payment_status = 'Paid',
+            payment_method = 'Razorpay',
+            amount_paid = total,
+            razorpay_payment_id = ?,
+            razorpay_signature = ?
+        WHERE id = ?
+    ''', (payment_id, signature, booking['id']))
+    conn.commit()
+    conn.close()
+
+    session['last_booking_id'] = booking['id']
+
+    send_booking_notifications(
+        booking['name'], booking['phone'], booking['email'], booking['address'],
+        booking['date'], booking['time'], booking['event'], booking['design'],
+        booking['total'], payment_status='Paid', payment_id=payment_id
+    )
+
+    return jsonify({
+        'ok': True,
+        'redirect_url': url_for('booking_success'),
+    })
+
+
+@app.route('/payment-failed', methods=['POST'])
+def payment_failed():
+    data = request.get_json(silent=True) or {}
+    order_id = str(data.get('order_id', '')).strip()
+    if order_id:
+        conn = sqlite3.connect(db_path)
+        cursor = conn.cursor()
+        cursor.execute(
+            "UPDATE bookings SET payment_status = 'Failed' WHERE razorpay_order_id = ? AND payment_status != 'Paid'",
+            (order_id,)
+        )
+        conn.commit()
+        conn.close()
+    return jsonify({'ok': True})
+
+
+@app.route('/booking-success')
+def booking_success():
+    booking_id = session.get('last_booking_id')
+    if not booking_id:
+        return redirect(url_for('booking'))
+
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM bookings WHERE id = ?", (booking_id,))
+    b = cursor.fetchone()
+    conn.close()
+
+    if not b:
+        return redirect(url_for('booking'))
+
+    is_paid = b['payment_status'] == 'Paid'
+    wa_url = build_booking_wa_url(
+        b['name'], b['phone'], b['date'], b['time'], b['design'], b['event'],
+        b['total'], b['address'], payment_status=b['payment_status'] or 'Pay Later',
+        payment_id=b['razorpay_payment_id'] or ''
+    )
+
+    details = {
+        'Booking ID': f"#{b['id']}",
+        'Customer Name': b['name'],
+        'Phone': b['phone'],
+        'Appointment Date': f"{b['date']} at {b['time']}",
+        'Design': b['design'],
+        'Event Type': b['event'],
+        'Total Amount': f"₹{b['total']}" if b['total'] else "Standard Pricing",
+        'Payment Status': 'Paid Online (Razorpay)' if is_paid else (b['payment_status'] or 'Pay Later'),
+    }
+    if b['razorpay_payment_id']:
+        details['Payment ID'] = b['razorpay_payment_id']
+    if b['address']:
+        details['Address'] = b['address']
+
+    return render_template('success.html',
+                           title="Payment Successful" if is_paid else "Booking Confirmed",
+                           headline=f"Thank You, {b['name']}!",
+                           message=(
+                               "Your online payment is verified and your appointment is confirmed! Send your details to our WhatsApp for quick coordination."
+                               if is_paid else
+                               "Your appointment request has been registered. Please send your details to our WhatsApp to confirm your slot!"
+                           ),
+                           wa_url=wa_url,
+                           is_paid=is_paid,
+                           details=details)
 
 
 # ------------------ CONTACT FORM SUBMISSION ------------------
@@ -498,7 +915,6 @@ def render_admin_login(error=None):
                         <form method="POST" action="">
                             <div class="mb-3">
                                 <input type="password" name="pin" class="form-control text-center py-2 fs-5" placeholder="Enter Business PIN" required autofocus>
-                                <small class="text-muted d-block mt-2">Default PIN: <code>palmglow2026</code></small>
                             </div>
                             <button type="submit" class="btn text-white w-100 py-3 fw-bold shadow-sm" style="background-color: maroon; border-radius: 10px;">
                                 <i class="fa-solid fa-lock-open me-2"></i> Unlock Dashboard
@@ -521,12 +937,32 @@ def render_admin_dashboard(bookings, contacts):
     bookings_table_rows = ""
     # Mobile Card Elements
     bookings_mobile_cards = ""
+    total_paid_revenue = 0
 
     for r in bookings:
         clean_phone = (r['phone'] or '').replace('+', '').replace(' ', '').replace('-', '')
         wa_link = f"https://wa.me/{clean_phone}?text=Hello%20{r['name']},%20this%20is%20Palm%20Glow%20Mehandi%20Arts%20regarding%20your%20booking%20for%20{r['date']}." if clean_phone else "#"
         call_link = f"tel:{clean_phone}" if clean_phone else "#"
         mail_link = f"mailto:{r['email']}" if r['email'] else "#"
+
+        pay_status = (r['payment_status'] or 'Pay Later') if 'payment_status' in r.keys() else 'Pay Later'
+        pay_id = (r['razorpay_payment_id'] or '') if 'razorpay_payment_id' in r.keys() else ''
+        amt_paid_raw = (r['amount_paid'] or '0') if 'amount_paid' in r.keys() else '0'
+
+        if pay_status == 'Paid':
+            try:
+                total_paid_revenue += int(float(amt_paid_raw or r['total'] or 0))
+            except Exception:
+                pass
+            pay_badge = f'<span class="badge bg-success"><i class="fa-solid fa-circle-check me-1"></i>Paid</span>'
+        elif pay_status == 'Pending':
+            pay_badge = '<span class="badge bg-warning text-dark"><i class="fa-solid fa-clock me-1"></i>Pending</span>'
+        elif pay_status == 'Failed':
+            pay_badge = '<span class="badge bg-danger"><i class="fa-solid fa-circle-xmark me-1"></i>Failed</span>'
+        else:
+            pay_badge = '<span class="badge bg-secondary">Pay Later</span>'
+
+        pay_id_html = f'<div class="small text-muted mt-1" style="font-size: 0.72rem; word-break: break-all;">{pay_id}</div>' if pay_id else ''
 
         # Desktop row
         bookings_table_rows += f"""
@@ -551,6 +987,10 @@ def render_admin_dashboard(bookings, contacts):
             <td><span class="badge bg-warning text-dark">{r['design'] or 'Standard'}</span></td>
             <td><span class="badge bg-secondary">{r['event'] or 'General'}</span></td>
             <td class="fw-bold text-success fs-6">₹{r['total'] or '0'}</td>
+            <td>
+                {pay_badge}
+                {pay_id_html}
+            </td>
             <td>
                 <div class="d-flex gap-1 align-items-center">
                     <a href="{wa_link}" target="_blank" class="btn btn-sm btn-outline-success" title="WhatsApp Customer">
@@ -577,8 +1017,13 @@ def render_admin_dashboard(bookings, contacts):
                     <span class="badge bg-dark me-1">#{r['id']}</span>
                     <strong class="fs-5 text-dark">{r['name'] or 'Anonymous'}</strong>
                 </div>
-                <span class="badge bg-success fs-6">₹{r['total'] or '0'}</span>
+                <div class="text-end">
+                    <span class="badge bg-success fs-6">₹{r['total'] or '0'}</span>
+                    <div class="mt-1">{pay_badge}</div>
+                </div>
             </div>
+
+            {f"<div class='small text-success mb-2'><i class='fa-solid fa-receipt me-1'></i><strong>Payment ID:</strong> {pay_id}</div>" if pay_id else ""}
 
             <div class="p-2 mb-2 rounded bg-light border-start border-primary border-3">
                 <small class="text-muted d-block fw-semibold">Customer Booked On (Submission Time):</small>
@@ -748,10 +1193,10 @@ def render_admin_dashboard(bookings, contacts):
                     <div class="card metric-card shadow-sm border-start border-success border-4 p-3 bg-white">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
-                                <div class="text-muted small fw-semibold">PORTAL STATUS</div>
-                                <div class="fs-5 fw-bold text-success">Live & Active</div>
+                                <div class="text-muted small fw-semibold">ONLINE REVENUE (PAID)</div>
+                                <div class="fs-2 fw-bold text-success">₹{total_paid_revenue}</div>
                             </div>
-                            <i class="fa-solid fa-circle-check text-success fs-2"></i>
+                            <i class="fa-solid fa-indian-rupee-sign text-success fs-2"></i>
                         </div>
                     </div>
                 </div>
@@ -799,11 +1244,12 @@ def render_admin_dashboard(bookings, contacts):
                                         <th>Design</th>
                                         <th>Event</th>
                                         <th>Price</th>
+                                        <th>Payment</th>
                                         <th>Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {bookings_table_rows if bookings_table_rows else "<tr><td colspan='9' class='text-center py-4 text-muted'>No appointments booked yet.</td></tr>"}
+                                    {bookings_table_rows if bookings_table_rows else "<tr><td colspan='10' class='text-center py-4 text-muted'>No appointments booked yet.</td></tr>"}
                                 </tbody>
                             </table>
                         </div>
@@ -864,7 +1310,7 @@ if __name__ == "__main__":
     print(f"   Environment : {'Replit Cloud Deployment' if is_replit else 'Local Development'}")
     print(f"   Listening on: http://0.0.0.0:{port}")
     print(f"   Database    : {db_path}")
-    print(f"   Admin Portal: /admin (Default PIN: {ADMIN_PIN})")
+    print("   Admin Portal: /admin (PIN Protected)")
     print("=" * 60 + "\n")
 
     app.run(host="0.0.0.0", port=port, debug=debug)
